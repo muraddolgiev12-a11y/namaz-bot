@@ -1,4 +1,4 @@
-import os, sys, json, requests
+import os, json, random, requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 import pytz
@@ -6,12 +6,23 @@ import pytz
 TG_API = "https://api.telegram." + "org/bot"
 TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
+NEW_CITY = os.getenv("NEW_CITY", "").strip()
 STATE_FILE = "state.json"
 
 CITIES = {
     "nazran": {"name": "Назрань", "url": "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064", "tz": "Europe/Moscow"},
     "moscow": {"name": "Москва", "url": "https://sajda." + "com/ru/prayer-times/russia/moscow/524901", "tz": "Europe/Moscow"}
 }
+
+HOURLY_ZIKRS = [
+    ("Субханаллахи ва бихамдихи", "Слава Аллаху и хвала Ему", "100 раз (прощаются грехи, даже если их больше пены морской)"),
+    ("Астагфируллаха ва атубу иляйхи", "Прошу прощения у Аллаха и каюсь перед Ним", "100 раз в день по Сунне Пророка ﷺ"),
+    ("Ля иляха илляллаху вахдаху ля шарика лях, ляхуль-мульку ва ляхуль-хамду ва хува 'аля кулли шай'ин кадир", "Нет божества, кроме одного лишь Аллаха...", "10 или 100 раз"),
+    ("Аллахумма салли ва саллим 'аля набиййина Мухаммад", "О Аллах, благослови и приветствуй нашего Пророка Мухаммада", "10 раз (или больше)"),
+    ("Ля хауля ва ля куввата илля биллях", "Нет мощи и силы ни у кого, кроме Аллаха", "33 раза (сокровище из сокровищниц Рая)"),
+    ("Субханаллах, Альхамдулиллях, Аллаху Акбар", "Слава Аллаху, Хвала Аллаху, Аллах Велик", "По 33 раза каждого слова"),
+    ("Йа Хаййу йа Каййуму би-рахматика астагыс", "О Живой, О Вечносущий, к Твоей милости взываю о помощи", "3 или 7 раз")
+]
 
 AZKARS = {
     "morning": "🌅 **Утренние азкары:**\n1. «Асбахна ва асбахаль-мульку лилляхи...»\n2. «Аллахумма бика асбахна ва бика амсайна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
@@ -20,15 +31,6 @@ AZKARS = {
     "before_sleep": "🌙 **Подготовка ко сну (чтобы не проспать Тахаджуд):**\n• Сделайте вуду перед сном.\n• Прочитайте Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n• Поставьте будильник за 15–20 минут до Тахаджуда.",
     "tahajjud": "✨ **Наступило время Тахаджуд-намаза (последняя треть ночи)!**\n• Начните с 2 легких ракаатов.\n• Читайте Коран вдумчиво и делайте больше дуа — в это время мольбы принимаются."
 }
-
-def get_pinned_kb(city):
-    name = CITIES.get(city, CITIES["nazran"])["name"]
-    return {"inline_keyboard": [[{"text": f"📍 Город: {name} (нажмите для смены)", "callback_data": "open_loc"}]]}
-
-def get_loc_kb(city):
-    n = "✅ Назрань" if city == "nazran" else "🕌 Назрань"
-    m = "✅ Москва" if city == "moscow" else "🏙 Москва"
-    return {"inline_keyboard": [[{"text": n, "callback_data": "set_nazran"}, {"text": m, "callback_data": "set_moscow"}]]}
 
 def get_city_data(city_key):
     city = CITIES.get(city_key, CITIES["nazran"])
@@ -80,75 +82,37 @@ def load_state():
             st = json.load(f)
             st.setdefault("active_city", "nazran")
             return st
-    return {"last_msg_id": None, "pinned_msg_id": None, "last_event": "", "event_type": "Фаджр", "update_offset": 0, "active_city": "nazran"}
+    return {"last_msg_id": None, "last_zikr_id": None, "last_zikr_hour": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran"}
 
 def save_state(st):
     with open(STATE_FILE, "w") as f:
         json.dump(st, f)
 
-def ensure_pin(st):
-    if st.get("pinned_msg_id"):
-        return
-    city = st.get("active_city", "nazran")
-    res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": "⚙️ **Управление расписанием:**\nНажмите кнопку ниже, чтобы сменить город.", "parse_mode": "Markdown", "reply_markup": get_pinned_kb(city)}).json()
-    pid = res.get("result", {}).get("message_id")
-    if pid:
-        requests.post(f"{TG_API}{TOKEN}/pinChatMessage", json={"chat_id": CHAT_ID, "message_id": pid, "disable_notification": True})
-        st["pinned_msg_id"] = pid
+def main():
+    st = load_state()
+    if NEW_CITY in CITIES:
+        st["active_city"] = NEW_CITY
+        if st.get("last_msg_id"):
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_msg_id"]})
+        res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": build_text(NEW_CITY, st.get("event_type", "Фаджр")), "parse_mode": "Markdown"}).json()
+        if res.get("result", {}).get("message_id"):
+            st["last_msg_id"] = res["result"]["message_id"]
         save_state(st)
-
-def handle_buttons():
-    st = load_state()
-    ensure_pin(st)
-    updates = requests.get(f"{TG_API}{TOKEN}/getUpdates", params={"offset": st.get("update_offset", 0), "timeout": 5}).json().get("result", [])
-    if not updates:
         return
-    for upd in updates:
-        st["update_offset"] = upd["update_id"] + 1
-        msg = upd.get("channel_post") or upd.get("message")
-        if msg and msg.get("text", "").startswith("/location"):
-            cid, mid = msg["chat"]["id"], msg["message_id"]
-            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": cid, "message_id": mid})
-            city = st.get("active_city", "nazran")
-            requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": cid, "text": f"📍 Текущий город: **{CITIES[city]['name']}**\nВыберите город:", "parse_mode": "Markdown", "reply_markup": get_loc_kb(city)})
-        cb = upd.get("callback_query")
-        if not cb:
-            continue
-        cdata, cmsg = cb.get("data"), cb.get("message", {})
-        ccid, cmid = cmsg.get("chat", {}).get("id"), cmsg.get("message_id")
-        if cdata == "open_loc":
-            requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": ccid, "message_id": cmid, "reply_markup": get_loc_kb(st.get("active_city", "nazran"))})
-            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={"callback_query_id": cb["id"]})
-        elif cdata in ["set_nazran", "set_moscow"]:
-            ncity = cdata.replace("set_", "")
-            st["active_city"] = ncity
-            if cmid == st.get("pinned_msg_id"):
-                requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": ccid, "message_id": cmid, "reply_markup": get_pinned_kb(ncity)})
-            else:
-                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": ccid, "message_id": cmid})
-                if st.get("pinned_msg_id"):
-                    requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": CHAT_ID, "message_id": st["pinned_msg_id"], "reply_markup": get_pinned_kb(ncity)})
-            if st.get("last_msg_id"):
-                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_msg_id"]})
-            sent = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": build_text(ncity, st.get("event_type", "Фаджр")), "parse_mode": "Markdown"}).json()
-            if sent.get("result", {}).get("message_id"):
-                st["last_msg_id"] = sent["result"]["message_id"]
-            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": f"Выбран город: {CITIES[ncity]['name']}"})
-    save_state(st)
 
-def check_schedule():
-    st = load_state()
-    ensure_pin(st)
     city = st.get("active_city", "nazran")
     d = get_city_data(city)
     if not d:
         return
     now, today, t = d["now"], d["today"], d["times"]
+    state_changed = False
+
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
+
     for key, ev_type, ev_dt in events:
-        if 0 <= (now - ev_dt).total_seconds() / 60 <= 12:
+        if 0 <= (now - ev_dt).total_seconds() / 60 <= 16:
             if st.get("last_event") != key:
                 if st.get("last_msg_id"):
                     requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_msg_id"]})
@@ -157,11 +121,31 @@ def check_schedule():
                     st["last_msg_id"] = res["result"]["message_id"]
                     st["last_event"] = key
                     st["event_type"] = ev_type
-                    save_state(st)
+                    state_changed = True
             break
 
+    hour_key = now.strftime("%Y-%m-%d_%H")
+    if st.get("last_zikr_hour") != hour_key:
+        if st.get("last_zikr_id"):
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_zikr_id"]})
+        zikr_ar, zikr_ru, count_info = random.choice(HOURLY_ZIKRS)
+        zikr_text = (
+            f"📿 **Зикр этого часа ({now.strftime('%H:00')}):**\n\n"
+            f"«**{zikr_ar}**»\n"
+            f"_{zikr_ru}_\n\n"
+            f"🔁 **Сколько раз произнести:** {count_info}"
+        )
+        z_res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
+            "chat_id": CHAT_ID, "text": zikr_text, "parse_mode": "Markdown",
+            "reply_markup": {"inline_keyboard": [[{"text": "🩷 Открыть счётчик", "url": "https://muraddolgiev12-a11y.github." + "io/namaz-bot/"}]]}
+        }).json()
+        if z_res.get("result", {}).get("message_id"):
+            st["last_zikr_id"] = z_res["result"]["message_id"]
+            st["last_zikr_hour"] = hour_key
+            state_changed = True
+
+    if state_changed:
+        save_state(st)
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "buttons":
-        handle_buttons()
-    else:
-        check_schedule()
+    main()
