@@ -109,7 +109,7 @@ def main():
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
-    events.append((f"{today}_{city}_TEST_SUNNAT", "TEST_SUNNAT", d["tz"].localize(datetime.strptime(f"{today} 01:49", "%Y-%m-%d %H:%M"))))
+    events.append((f"{today}_{city}_TEST_SUNNAT", "TEST_SUNNAT", d["tz"].localize(datetime.strptime(f"{today} 02:22", "%Y-%m-%d %H:%M"))))
 
     for key, ev_type, ev_dt in events:
         if 0 <= (now - ev_dt).total_seconds() / 60 <= 25:
