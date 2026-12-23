@@ -60,6 +60,14 @@ AZKARS = {
     )
 }
 
+def get_pinned_keyboard(active_city):
+    city_name = CITIES.get(active_city, CITIES["nazran"])["name"]
+    return {
+        "inline_keyboard": [[
+            {"text": f"📍 Город: {city_name} (нажмите для смены)", "callback_data": "open_location"}
+        ]]
+    }
+
 def get_location_keyboard(active_city):
     n_label = "✅ Назрань" if active_city == "nazran" else "🕌 Назрань"
     m_label = "✅ Москва" if active_city == "moscow" else "🏙 Москва"
@@ -149,14 +157,37 @@ def load_state():
             if "active_city" not in data:
                 data["active_city"] = "nazran"
             return data
-    return {"last_msg_id": None, "last_event": "", "event_type": "Фаджр", "update_offset": 0, "active_city": "nazran"}
+    return {"last_msg_id": None, "pinned_msg_id": None, "last_event": "", "event_type": "Фаджр", "update_offset": 0, "active_city": "nazran"}
 
 def save_state(state):
     with open(STATE_FILE, "w") as f:
         json.dump(state, f)
 
+def ensure_pinned_button(state):
+    if state.get("pinned_msg_id"):
+        return
+    active_city = state.get("active_city", "nazran")
+    res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
+        "chat_id": CHAT_ID,
+        "text": "⚙️ **Управление расписанием намазов:**\nНажмите на кнопку ниже, чтобы выбрать город.",
+        "parse_mode": "Markdown",
+        "reply_markup": get_pinned_keyboard(active_city)
+    }).json()
+    
+    pin_id = res.get("result", {}).get("message_id")
+    if pin_id:
+        requests.post(f"{TG_API}{TOKEN}/pinChatMessage", json={
+            "chat_id": CHAT_ID,
+            "message_id": pin_id,
+            "disable_notification": True
+        })
+        state["pinned_msg_id"] = pin_id
+        save_state(state)
+
 def handle_commands_and_buttons():
     state = load_state()
+    ensure_pinned_button(state)
+    
     offset = state.get("update_offset", 0)
     res = requests.get(f"{TG_API}{TOKEN}/getUpdates", params={"offset": offset, "timeout": 5}).json()
     updates = res.get("result", [])
@@ -168,70 +199,45 @@ def handle_commands_and_buttons():
         state["update_offset"] = upd["update_id"] + 1
         changed = True
 
-        # 1. Проверяем команду /location (в канале, группе или личке)
         msg = upd.get("channel_post") or upd.get("message")
         if msg and msg.get("text", "").startswith("/location"):
             sender_chat_id = msg.get("chat", {}).get("id")
             sender_msg_id = msg.get("message_id")
-            
-            # Удаляем саму команду /location из чата, чтобы не засорять
             requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": sender_chat_id, "message_id": sender_msg_id})
             
             active_city = state.get("active_city", "nazran")
             requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
                 "chat_id": sender_chat_id,
-                "text": f"📍 Текущий город: **{CITIES[active_city]['name']}**\nВыберите город для расписания намазов:",
+                "text": f"📍 Текущий город: **{CITIES[active_city]['name']}**\nВыберите город:",
                 "parse_mode": "Markdown",
                 "reply_markup": get_location_keyboard(active_city)
             })
 
-        # 2. Проверяем нажатие кнопки выбора города
         cb = upd.get("callback_query")
-        if cb and cb.get("data") in ["setcity_nazran", "setcity_moscow"]:
-            new_city = cb["data"].replace("setcity_", "")
+        if not cb:
+            continue
+
+        cb_data = cb.get("data")
+        cb_msg = cb.get("message", {})
+        cb_chat_id = cb_msg.get("chat", {}).get("id")
+        cb_msg_id = cb_msg.get("message_id")
+
+        if cb_data == "open_location":
+            active_city = state.get("active_city", "nazran")
+            requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={
+                "chat_id": cb_chat_id,
+                "message_id": cb_msg_id,
+                "reply_markup": get_location_keyboard(active_city)
+            })
+            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={"callback_query_id": cb["id"]})
+
+        elif cb_data in ["setcity_nazran", "setcity_moscow"]:
+            new_city = cb_data.replace("setcity_", "")
             state["active_city"] = new_city
             
-            cb_msg = cb.get("message", {})
-            cb_chat_id = cb_msg.get("chat", {}).get("id")
-            cb_msg_id = cb_msg.get("message_id")
-            
-            # Удаляем меню выбора города
-            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": cb_chat_id, "message_id": cb_msg_id})
-            
-            # Обновляем главный пост в канале под новый город (удаляем старый и шлем актуальный)
-            if state.get("last_msg_id"):
-                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": state["last_msg_id"]})
-            
-            post_text = build_post_text(new_city, state.get("event_type", "Фаджр"))
-            sent = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
-                "chat_id": CHAT_ID,
-                "text": post_text,
-                "parse_mode": "Markdown"
-            }).json()
-            
-            new_main_id = sent.get("result", {}).get("message_id")
-            if new_main_id:
-                state["last_msg_id"] = new_main_id
-
-            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={
-                "callback_query_id": cb["id"],
-                "text": f"Город переключен на: {CITIES[new_city]['name']}"
-            })
-
-    if changed:
-        save_state(state)
-
-def check_schedule():
-    state = load_state()
-    active_city = state.get("active_city", "nazran")
-    data = get_city_data(active_city)
-    if not data:
-        return
-
-    now = data["now"]
-    today_str = data["today_str"]
-    times = data["times"]
-
-    events = []
-    for prayer in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
-        p_dt = data["tz"].localize(datetime.strptime(f"{today_str} {times[prayer]}", "%Y-%m-%d %H:%M"))
+            if cb_msg_id == state.get("pinned_msg_id"):
+                requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={
+                    "chat_id": cb_chat_id,
+                    "message_id": cb_msg_id,
+                    "reply_markup": get_pinned_keyboard(new_city)
+                })
