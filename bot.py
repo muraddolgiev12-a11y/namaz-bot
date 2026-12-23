@@ -59,7 +59,7 @@ def build_text(city_key, ev_type):
         return "Ошибка загрузки расписания"
     t, s = d["times"], d["sched"]
     if ev_type == "TEST_SUNNAT":
-        return f"🧪 **ТЕСТ: Милана, наступило время Суннат-намаза (01:49) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
+        return f"🧪 **ТЕСТ: Милана, наступило время Суннат-намаза (02:19) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
     if ev_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
         az = AZKARS["morning"] if ev_type == "Фаджр" else (AZKARS["evening"] if ev_type == "Аср" else AZKARS["after_prayer"])
         return f"⏰ **Милана, наступило время намаза {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
