@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тасбих Счётчик</title>
+<script src="https://telegram.org"></script>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; padding: 24px 20px 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #ffe4ec 0%, #ffb6c1 50%, #ff8da1 100%);
+    color: #5c162e;
+  }
+  .header { text-align: center; width: 100%; }
+  .title { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+  .targets { display: flex; gap: 10px; justify-content: center; }
+  .target-btn {
+    background: rgba(255, 255, 255, 0.55); border: 2px solid #ff6996;
+    color: #7a1c3b; padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 14px;
+  }
+  .target-btn.active { background: #ff4d85; color: #fff; border-color: #ff4d85; }
+  .tap-circle {
+    width: 230px; height: 230px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff7aa2, #e63971);
+    box-shadow: 0 14px 35px rgba(230, 57, 113, 0.45), inset 0 4px 12px rgba(255,255,255,0.4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: white; cursor: pointer; transition: transform 0.08s ease;
+  }
+  .tap-circle:active { transform: scale(0.94); }
+  .count { font-size: 64px; font-weight: 800; line-height: 1; }
+  .sub { font-size: 14px; opacity: 0.9; margin-top: 8px; }
+  .reset-btn {
+    background: rgba(255,255,255,0.65); border: none; color: #7a1c3b;
+    padding: 12px 28px; border-radius: 24px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">🌸 Электронный Тасбих</div>
+    <div class="targets">
+      <button class="target-btn active" onclick="setTarget(33, this)">Цель: 33</button>
+      <button class="target-btn" onclick="setTarget(99, this)">Цель: 99</button>
+      <button class="target-btn" onclick="setTarget(100, this)">Цель: 100</button>
+    </div>
+  </div>
+
+  <div class="tap-circle" onclick="tap()">
+    <div class="count" id="num">0</div>
+    <div class="sub" id="goalText">из 33</div>
+  </div>
+
+  <button class="reset-btn" onclick="resetCount()">↺ Сбросить</button>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  let count = 0, target = 33;
+
+  function setTarget(t, el) {
+    target = t;
+    document.querySelectorAll('.target-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    updateUI();
+  }
+
+  function tap() {
+    count++;
+    if (tg.HapticFeedback) {
+      if (count === target) tg.HapticFeedback.notificationOccurred('success');
+      else tg.HapticFeedback.impactOccurred('light');
+    }
+    updateUI();
+  }
+
+  function resetCount() {
+    count = 0;
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById('num').innerText = count;
+    document.getElementById('goalText').innerText = count >= target ? '✨ Цель достигнута!' : `из ${target}`;
+  }
+</script>
+</body>
+</html>
