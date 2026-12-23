@@ -17,7 +17,7 @@ CITIES = {
 DAILY_ZIKRS = [
     ("Субханаллахи ва бихамдихи, Субханаллахиль-'Азым", "Слава Аллаху и хвала Ему, Слава Аллаху Великому"),
     ("Астагфируллаха ва атубу иляйхи", "Прошу прощения у Аллаха и каюсь перед Ним"),
-    ("Ля иляха илля Анта, Субханака, инни кунту миназ-залимин", "Нет божества, кроме Тебя, Пречист Ты, поистине, я была из числа несправедливых"),
+    ("Ля иляха илля Анта, Субханака, инни кунту миназ-залимин", "Нет божества, кроме Тебя, Пречист Ты, поистине, я был из числа несправедливых"),
     ("Аллахумма салли ва саллим 'аля набиййина Мухаммад", "О Аллах, благослови и приветствуй нашего Пророка Мухаммада ﷺ"),
     ("Ля хауля ва ля куввата илля биллях", "Нет мощи и силы ни у кого, кроме Аллаха"),
     ("Йа Хаййу йа Каййуму би-рахматика астагыс", "О Живой, О Вечносущий, к Твоей милости взываю о помощи"),
@@ -86,7 +86,7 @@ def load_state():
             st.setdefault("quest_sent", 0)
             st.setdefault("quest_date", "")
             return st
-    return {"last_msg_id": None, "last_zikr_id": None, "last_zikr_hour": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": ""}
+    return {"last_msg_id": None, "last_zikr_id": None, "last_zikr_hour": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": "", "friday_msg_id": None, "friday_date": ""}
 
 def save_state(st):
     with open(STATE_FILE, "w") as f:
@@ -116,6 +116,7 @@ def main():
         st["quest_sent"] = 0
         state_changed = True
 
+    # 1. Намазы, сон и Тахаджуд
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
@@ -133,6 +134,7 @@ def main():
                     state_changed = True
             break
 
+    # 2. Дневные зикры (от Фаджра до Магриба каждый час по 3 раза)
     hour_key = now.strftime("%Y-%m-%d_%H")
     if d["fajr"] <= now < d["maghrib"]:
         if st.get("last_zikr_hour") != hour_key:
@@ -157,6 +159,7 @@ def main():
                 st["last_zikr_id"] = z_res["result"]["message_id"]
                 st["last_zikr_hour"] = hour_key
                 state_changed = True
+    # 3. Итог дня после Магриба
     elif now >= d["maghrib"] and st.get("last_summary_date") != today:
         if st.get("last_zikr_id"):
             requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_zikr_id"]})
@@ -166,7 +169,3 @@ def main():
             f"🌙 **Итог дня поминания Аллаха ({now.strftime('%d.%m.%Y')}):**\n\n"
             f"Сегодня было отправлено заданий: **{total}**.\n"
             f"✨ **Ма ша Аллах, ты большая молодец, Милана!** Пусть Всевышний Аллах примет каждое твоё поминание, "
-            f"наполнит твоё сердце светом имана, спокойствием и баракатом, укрепит тебя на прямом пути и дарует "
-            f"счастье в обоих мирах! Амин 🤲🌸"
-        )
-        requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
