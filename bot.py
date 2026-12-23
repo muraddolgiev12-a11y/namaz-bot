@@ -1,4 +1,4 @@
-import os, json, random, requests
+import os, json, random, time, requests
 from datetime import datetime, timedelta
 import pytz
 
@@ -22,9 +22,9 @@ DAILY_ZIKRS = [
 ]
 
 AZKARS = {
-    "morning": "🌅 **Утренние азкары:**\n1. «Асбахна ва асбахаль-мульку лилляхи...»\n2. «Аллахумма бика асбахна ва бика амсайна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
-    "evening": "🌇 **Вечерние азкары:**\n1. «Амсайна ва амсаль-мульку лилляхи...»\n2. «Аллахумма бика амсайна ва бика асбахна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
-    "after_prayer": "📿 **Азкары после намаза:**\n• «Астагфируллах» (3 раза) • Субханаллах (33), Альхамдулиллях (33), Аллаху Акбар (34) + Аят аль-Курси.",
+    "morning": "🌅 **Не забудь про утренние азкары и зикр:**\n1. «Асбахна ва асбахаль-мульку лилляхи...»\n2. «Аллахумма бика асбахна ва бика амсайна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "evening": "🌇 **Не забудь про вечерние азкары и зикр:**\n1. «Амсайна ва амсаль-мульку лилляхи...»\n2. «Аллахумма бика амсайна ва бика асбахна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "after_prayer": "📿 **Не забудь про зикр после намаза:**\n• «Астагфируллах» (3 раза) • Субханаллах (33), Альхамдулиллях (33), Аллаху Акбар (34) + Аят аль-Курси.",
     "before_sleep": "🌙 **Оптимальное время лечь спать (чтобы не проспать Тахаджуд):**\n• Сделай вуду перед сном, прочитай Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n• Поставь будильник за 15 минут до времени Тахаджуда.",
     "tahajjud": "✨ **Пора вставать на Тахаджуд-намаз (последняя треть ночи)!**\n• Соверши омовение, начни с 2 лёгких ракаатов и попроси у Аллаха всё, что желает твоё сердце."
 }
@@ -59,21 +59,23 @@ def build_text(city_key, ev_type):
     if not d:
         return "Ошибка загрузки расписания"
     t, s = d["times"], d["sched"]
-    if ev_type == "TEST_0244":
-        return f"🧪 **ТЕСТ: Наступило время Суннат-намаза (02:44) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
+    if ev_type == "TEST_0250":
+        return f"⏰ **Пора делать намаз: Суннат (тест 02:50) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
     if ev_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
         az = AZKARS["morning"] if ev_type == "Фаджр" else (AZKARS["evening"] if ev_type == "Аср" else AZKARS["after_prayer"])
-        return f"⏰ **Наступило время намаза {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
+        return f"⏰ **Пора делать намаз: {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
     if ev_type == "SLEEP":
         return f"😴 **Оптимальное время лечь спать ({d['name']})!**\nТахаджуд сегодня в **`{d['t_up'].strftime('%H:%M')}`** (Фаджр в `{t['Фаджр']}`).\n\n{AZKARS['before_sleep']}"
     if ev_type == "TAHAJJUD":
         mins = int((d['fajr'] - d['t_early']).total_seconds() // 60)
-        return f"🌌 **Пора вставать на Тахаджуд ({d['t_early'].strftime('%H:%M')}) — {d['name']}**\nДо Фаджра (`{t['Фаджр']}`) осталось {mins} мин.\n\n{AZKARS['tahajjud']}"
+        return f"🌌 **Пора делать намаз: Тахаджуд ({d['t_early'].strftime('%H:%M')}) — {d['name']}**\nДо Фаджра (`{t['Фаджр']}`) осталось {mins} мин.\n\n{AZKARS['tahajjud']}"
     return s
 
-def send_prayer_pair(city_key, ev_type):
+def send_prayer_pair(city_key, ev_type, wait_sec=60):
     m1 = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": "Милана"}).json()
     id1 = m1.get("result", {}).get("message_id")
+    if wait_sec > 0:
+        time.sleep(wait_sec)
     cb_data = f"done_pair_{id1}" if id1 else "delete_me"
     m2 = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
         "chat_id": CHAT_ID,
@@ -102,7 +104,7 @@ def main():
         for k in ["last_msg_id", "last_name_id"]:
             if st.get(k):
                 requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
-        id1, id2 = send_prayer_pair(NEW_CITY, st.get("event_type", "Фаджр"))
+        id1, id2 = send_prayer_pair(NEW_CITY, st.get("event_type", "Фаджр"), wait_sec=0)
         st["last_name_id"] = id1
         st["last_msg_id"] = id2
         save_state(st)
@@ -123,7 +125,7 @@ def main():
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
-    events.append((f"{today}_{city}_TEST_0244", "TEST_0244", d["tz"].localize(datetime.strptime(f"{today} 02:44", "%Y-%m-%d %H:%M"))))
+    events.append((f"{today}_{city}_TEST_0250", "TEST_0250", d["tz"].localize(datetime.strptime(f"{today} 02:50", "%Y-%m-%d %H:%M"))))
 
     for key, ev_type, ev_dt in events:
         if 0 <= (now - ev_dt).total_seconds() / 60 <= 25:
@@ -131,7 +133,7 @@ def main():
                 for k in ["last_msg_id", "last_name_id"]:
                     if st.get(k):
                         requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
-                id1, id2 = send_prayer_pair(city, ev_type)
+                id1, id2 = send_prayer_pair(city, ev_type, wait_sec=60)
                 st["last_name_id"] = id1
                 st["last_msg_id"] = id2
                 st["last_event"] = key
@@ -183,3 +185,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
