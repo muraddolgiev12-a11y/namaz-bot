@@ -1,17 +1,17 @@
 import os, json, random, requests
-from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 import pytz
 
 TG_API = "https://api.telegram." + "org/bot"
+PRAYER_API = "https://api.aladhan." + "com/v1/timings"
 TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 NEW_CITY = os.getenv("NEW_CITY", "").strip()
 STATE_FILE = "state.json"
 
 CITIES = {
-    "nazran": {"name": "Назрань", "url": "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064", "tz": "Europe/Moscow"},
-    "moscow": {"name": "Москва", "url": "https://sajda." + "com/ru/prayer-times/russia/moscow/524901", "tz": "Europe/Moscow"}
+    "nazran": {"name": "Назрань", "lat": 43.2167, "lon": 44.7667, "tz": "Europe/Moscow"},
+    "moscow": {"name": "Москва", "lat": 55.7558, "lon": 37.6173, "tz": "Europe/Moscow"}
 }
 
 DAILY_ZIKRS = [
@@ -31,20 +31,21 @@ AZKARS = {
 
 def get_city_data(city_key):
     city = CITIES.get(city_key, CITIES["nazran"])
-    soup = BeautifulSoup(requests.get(city["url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=15).text, "html.parser")
+    res = requests.get(f"{PRAYER_API}?latitude={city['lat']}&longitude={city['lon']}&method=3", timeout=15).json()
+    if res.get("code") != 200:
+        return None
+    raw = res["data"]["timings"]
+    times = {
+        "Фаджр": raw["Fajr"][:5],
+        "Восход": raw["Sunrise"][:5],
+        "Зухр": raw["Dhuhr"][:5],
+        "Аср": raw["Asr"][:5],
+        "Магриб": raw["Maghrib"][:5],
+        "Иша": raw["Isha"][:5]
+    }
     tz = pytz.timezone(city["tz"])
     now = datetime.now(tz)
-    today_day, today_str = str(now.day), now.strftime("%Y-%m-%d")
-    times = None
-    for row in soup.select("table tr"):
-        cols = [c.text.strip() for c in row.find_all("td")]
-        if len(cols) >= 7:
-            c_day, c_fajr, c_sun, c_dhuhr, c_asr, c_maghrib, c_isha, *rest = cols
-            if f" {today_day} " in f" {c_day} ":
-                times = {"Фаджр": c_fajr, "Восход": c_sun, "Зухр": c_dhuhr, "Аср": c_asr, "Магриб": c_maghrib, "Иша": c_isha}
-                break
-    if not times:
-        return None
+    today_str = now.strftime("%Y-%m-%d")
     fajr = tz.localize(datetime.strptime(f"{today_str} {times['Фаджр']}", "%Y-%m-%d %H:%M"))
     maghrib = tz.localize(datetime.strptime(f"{today_str} {times['Магриб']}", "%Y-%m-%d %H:%M"))
     isha = tz.localize(datetime.strptime(f"{today_str} {times['Иша']}", "%Y-%m-%d %H:%M"))
@@ -59,7 +60,7 @@ def build_text(city_key, ev_type):
         return "Ошибка загрузки расписания"
     t, s = d["times"], d["sched"]
     if ev_type == "TEST_SUNNAT":
-        return f"🧪 **ТЕСТ: Милана, наступило время Суннат-намаза (02:27) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
+        return f"🧪 **ТЕСТ: Милана, наступило время Суннат-намаза (02:32) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
     if ev_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
         az = AZKARS["morning"] if ev_type == "Фаджр" else (AZKARS["evening"] if ev_type == "Аср" else AZKARS["after_prayer"])
         return f"⏰ **Милана, наступило время намаза {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
@@ -109,7 +110,7 @@ def main():
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
-    events.append((f"{today}_{city}_TEST_SUNNAT", "TEST_SUNNAT", d["tz"].localize(datetime.strptime(f"{today} 02:27", "%Y-%m-%d %H:%M"))))
+    events.append((f"{today}_{city}_TEST_SUNNAT", "TEST_SUNNAT", d["tz"].localize(datetime.strptime(f"{today} 02:32", "%Y-%m-%d %H:%M"))))
 
     for key, ev_type, ev_dt in events:
         if 0 <= (now - ev_dt).total_seconds() / 60 <= 25:
