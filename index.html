@@ -9,84 +9,114 @@
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between; padding: 18px 16px 28px;
+    align-items: center; justify-content: space-between; padding: 14px 16px 26px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     background: radial-gradient(circle at 20% 10%, #fff0f5 0%, #ffd1e0 45%, #ff9ebb 100%);
     color: #59142c; overflow: hidden;
   }
+  .tabs {
+    display: flex; width: 100%; max-width: 400px;
+    background: rgba(255, 255, 255, 0.55); border-radius: 16px; padding: 4px;
+    box-shadow: 0 4px 15px rgba(214, 51, 108, 0.08);
+  }
+  .tab-btn {
+    flex: 1; border: none; background: transparent; padding: 9px 0;
+    border-radius: 13px; font-size: 13px; font-weight: 700; color: #8c3b57;
+    cursor: pointer; transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #ff5e94, #e02868); color: #fff;
+    box-shadow: 0 4px 12px rgba(224, 40, 104, 0.25);
+  }
   .azkar-card {
     width: 100%; max-width: 400px;
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.76);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 22px; padding: 16px 18px;
-    box-shadow: 0 10px 30px rgba(214, 51, 108, 0.14);
-    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 22px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(214, 51, 108, 0.12);
+    text-align: center; transition: opacity 0.3s ease, transform 0.3s ease;
   }
-  .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .badge {
-    background: linear-gradient(135deg, #ff5e94, #e02868); color: #fff;
-    font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 20px;
-    letter-spacing: 0.3px;
+    background: rgba(255, 94, 148, 0.16); color: #b81d52;
+    font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
   }
   .step-info { font-size: 12px; font-weight: 700; color: #a8325a; }
-  .azkar-ar { font-size: 18px; font-weight: 700; color: #3d0a1c; margin: 6px 0 4px; direction: rtl; }
-  .azkar-tr { font-size: 14px; font-weight: 700; color: #6e1937; margin-bottom: 4px; }
+  .azkar-ar { font-size: 18px; font-weight: 700; color: #3d0a1c; margin: 5px 0 4px; direction: rtl; line-height: 1.4; }
+  .azkar-tr { font-size: 13.5px; font-weight: 700; color: #6e1937; margin-bottom: 3px; }
   .azkar-ru { font-size: 12px; color: #8c3b57; line-height: 1.35; }
   .next-btn {
-    margin-top: 10px; background: rgba(255, 94, 148, 0.14); border: 1px solid rgba(255, 94, 148, 0.35);
-    color: #b81d52; border-radius: 14px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+    margin-top: 9px; background: rgba(255, 94, 148, 0.14); border: 1px solid rgba(255, 94, 148, 0.35);
+    color: #b81d52; border-radius: 14px; padding: 6px 14px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .next-btn:active { background: rgba(255, 94, 148, 0.28); }
+  .next-btn:active { transform: scale(0.94); }
 
-  .targets { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
+  .targets { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
   .target-btn {
-    background: rgba(255, 255, 255, 0.65); border: 1.5px solid rgba(255, 94, 148, 0.4);
-    color: #7a1c3b; padding: 6px 15px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer;
-    transition: all 0.2s ease;
+    background: rgba(255, 255, 255, 0.65); border: 1.5px solid rgba(255, 94, 148, 0.35);
+    color: #7a1c3b; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px;
+    cursor: pointer; transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .target-btn.active {
     background: linear-gradient(135deg, #ff5e94, #e02868); color: #fff; border-color: transparent;
-    box-shadow: 0 4px 12px rgba(224, 40, 104, 0.3);
+    box-shadow: 0 4px 12px rgba(224, 40, 104, 0.28); transform: translateY(-1px);
   }
 
-  .ring-wrap { position: relative; width: 230px; height: 230px; display: flex; align-items: center; justify-content: center; }
+  .ring-wrap { position: relative; width: 224px; height: 224px; display: flex; align-items: center; justify-content: center; }
   svg.progress-ring { position: absolute; top: 0; left: 0; transform: rotate(-90deg); pointer-events: none; }
+  #progCircle { transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   .tap-circle {
-    width: 196px; height: 196px; border-radius: 50%;
+    width: 190px; height: 190px; border-radius: 50%;
     background: linear-gradient(145deg, #ff7aa8 0%, #e62e6b 100%);
     box-shadow: 0 16px 38px rgba(230, 46, 107, 0.42), inset 0 4px 14px rgba(255, 255, 255, 0.55);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: white; cursor: pointer; touch-action: manipulation; transition: transform 0.08s ease;
+    color: white; cursor: pointer; touch-action: manipulation;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease;
   }
-  .tap-circle:active { transform: scale(0.93); }
-  .moon { font-size: 20px; margin-bottom: 2px; opacity: 0.9; pointer-events: none; }
-  .count { font-size: 62px; font-weight: 800; line-height: 1; pointer-events: none; text-shadow: 0 2px 10px rgba(130, 10, 50, 0.25); }
-  .sub { font-size: 13px; font-weight: 600; opacity: 0.92; margin-top: 6px; pointer-events: none; }
+  .tap-circle.tapped {
+    transform: scale(0.92);
+    box-shadow: 0 8px 20px rgba(230, 46, 107, 0.32), inset 0 4px 14px rgba(255, 255, 255, 0.65);
+  }
+  .moon { font-size: 19px; margin-bottom: 2px; opacity: 0.92; pointer-events: none; }
+  .count {
+    font-size: 60px; font-weight: 800; line-height: 1; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(130, 10, 50, 0.22);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .count.bump { transform: scale(1.12); }
+  .sub { font-size: 13px; font-weight: 600; opacity: 0.94; margin-top: 6px; pointer-events: none; }
 
-  .footer-btns { display: flex; gap: 12px; }
   .reset-btn {
-    background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.95);
-    color: #7a1c3b; padding: 12px 28px; border-radius: 24px; font-size: 14px; font-weight: 700;
+    background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.95);
+    color: #7a1c3b; padding: 11px 28px; border-radius: 24px; font-size: 14px; font-weight: 700;
     box-shadow: 0 4px 15px rgba(180, 40, 85, 0.1); cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .reset-btn:active { transform: scale(0.96); }
+  .reset-btn:active { transform: scale(0.94); }
 </style>
 </head>
 <body>
 
-  <div class="azkar-card">
+  <div class="tabs">
+    <button class="tab-btn active" id="tabZikr" onclick="switchTab('zikr')">📿 Зикры</button>
+    <button class="tab-btn" id="tabAzkar" onclick="switchTab('azkar')">🌅 Азкары</button>
+  </div>
+
+  <div class="azkar-card" id="cardBox">
     <div class="top-row">
-      <div class="badge" id="timeBadge">🌅 Утренние азкары</div>
+      <div class="badge" id="timeBadge">📿 Ежедневные зикры</div>
       <div class="step-info" id="stepInfo">1 / 5</div>
     </div>
     <div class="azkar-ar" id="azkarAr">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>
     <div class="azkar-tr" id="azkarTr">Субханаллахи ва бихамдихи</div>
     <div class="azkar-ru" id="azkarRu">Слава Аллаху и хвала Ему (100 раз)</div>
-    <button class="next-btn" id="nextAzkarBtn">Следующий зикр ↻</button>
+    <button class="next-btn" id="nextAzkarBtn">Следующий ↻</button>
   </div>
 
   <div class="targets">
+    <button class="target-btn" data-t="3">3</button>
     <button class="target-btn active" data-t="33">33</button>
     <button class="target-btn" data-t="99">99</button>
     <button class="target-btn" data-t="100">100</button>
@@ -94,9 +124,9 @@
   </div>
 
   <div class="ring-wrap">
-    <svg class="progress-ring" width="230" height="230">
-      <circle stroke="rgba(255,255,255,0.45)" stroke-width="8" fill="transparent" r="106" cx="115" cy="115"/>
-      <circle id="progCircle" stroke="#ff2e74" stroke-width="8" stroke-linecap="round" fill="transparent" r="106" cx="115" cy="115" stroke-dasharray="666" stroke-dashoffset="666"/>
+    <svg class="progress-ring" width="224" height="224">
+      <circle stroke="rgba(255,255,255,0.45)" stroke-width="8" fill="transparent" r="103" cx="112" cy="112"/>
+      <circle id="progCircle" stroke="#ff2e74" stroke-width="8" stroke-linecap="round" fill="transparent" r="103" cx="112" cy="112" stroke-dasharray="647" stroke-dashoffset="647"/>
     </svg>
     <div class="tap-circle" id="tapBtn">
       <div class="moon">🌙</div>
@@ -105,9 +135,7 @@
     </div>
   </div>
 
-  <div class="footer-btns">
-    <button class="reset-btn" id="resetBtn">↺ Сбросить</button>
-  </div>
+  <button class="reset-btn" id="resetBtn">↺ Сбросить</button>
 
 <script>
   try {
@@ -119,80 +147,42 @@
 
   const hour = new Date().getHours();
   const isMorning = hour >= 3 && hour < 15;
-  document.getElementById('timeBadge').innerText = isMorning ? '🌅 Утренние азкары' : '🌇 Вечерние азкары';
 
-  const list = isMorning ? [
-    { ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ", tr: "Асбахна ва асбахаль-мульку лиллях", ru: "Мы дожили до утра, и власть принадлежит Аллаху (1 раз)", c: 1 },
-    { ar: "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا", tr: "Радийту билляхи Раббан, ва биль-Ислями динан", ru: "Доволен я Аллахом как Господом, Исламом как религией (3 раза)", c: 3 },
-    { ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", tr: "Субханаллахи ва бихамдихи", ru: "Слава Аллаху и хвала Ему — прощаются грехи (100 раз)", c: 100 },
-    { ar: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", tr: "Астагфируллаха ва атубу иляйхи", ru: "Прошу прощения у Аллаха и каюсь перед Ним (100 раз)", c: 100 },
-    { ar: "سُبْحَانَ اللَّهِ • الْحَمْدُ لِلَّهِ • اللَّهُ أَكْبَرُ", tr: "Субханаллах • Альхамдулиллях • Аллаху Акбар", ru: "По 33 раза каждого слова", c: 33 }
-  ] : [
-    { ar: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ", tr: "Амсайна ва амсаль-мульку лиллях", ru: "Мы дожили до вечера, и власть принадлежит Аллаху (1 раз)", c: 1 },
-    { ar: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", tr: "А'узу би-кялимати-Лляхи-т-таммати мин шарри ма халяк", ru: "Прибегаю к совершенным словам Аллаха от зла (3 раза)", c: 3 },
-    { ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", tr: "Субханаллахи ва бихамдихи", ru: "Слава Аллаху и хвала Ему (100 раз)", c: 100 },
-    { ar: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", tr: "Аллахумма салли ва саллим 'аля набиййина Мухаммад", ru: "Салават Пророку ﷺ (10 раз)", c: 10 },
-    { ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", tr: "Ля хауля ва ля куввата илля биллях", ru: "Нет мощи и силы ни у кого, кроме Аллаха (33 раза)", c: 33 }
-  ];
+  const DATA = {
+    zikr: [
+      { ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", tr: "Субханаллахи ва бихамдихи", ru: "Слава Аллаху и хвала Ему — прощаются грехи (100 раз)", c: 100 },
+      { ar: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", tr: "Астагфируллаха ва атубу иляйхи", ru: "Прошу прощения у Аллаха и каюсь перед Ним (100 раз)", c: 100 },
+      { ar: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", tr: "Аллахумма салли ва саллим 'аля набиййина Мухаммад", ru: "Салават Пророку ﷺ (33 раза)", c: 33 },
+      { ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", tr: "Ля хауля ва ля куввата илля биллях", ru: "Сокровище из сокровищниц Рая (33 раза)", c: 33 },
+      { ar: "سُبْحَانَ اللَّهِ • الْحَمْدُ لِلَّهِ • اللَّهُ أَكْبَرُ", tr: "Субханаллах • Альхамдулиллях • Аллаху Акбар", ru: "По 33 раза каждого слова", c: 33 }
+    ],
+    azkar: isMorning ? [
+      { ar: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ", tr: "Асбахна ва асбахаль-мульку лиллях", ru: "Утренний зикр: Мы дожили до утра, и власть принадлежит Аллаху (3 раза)", c: 3 },
+      { ar: "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا", tr: "Радийту билляхи Раббан, ва биль-Ислями динан", ru: "Доволен я Аллахом как Господом, Исламом как религией (3 раза)", c: 3 },
+      { ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ", tr: "Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун...", ru: "Защита от любого вреда утром (3 раза)", c: 3 },
+      { ar: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ", tr: "Йа Хаййу йа Каййуму би-рахматика астагыс", ru: "О Живой, О Вечносущий, к Твоей милости взываю (3 раза)", c: 3 }
+    ] : [
+      { ar: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ", tr: "Амсайна ва амсаль-мульку лиллях", ru: "Вечерний зикр: Мы дожили до вечера, и власть принадлежит Аллаху (3 раза)", c: 3 },
+      { ar: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", tr: "А'узу би-кялимати-Лляхи-т-таммати мин шарри ма халяк", ru: "Прибегаю к совершенным словам Аллаха от зла (3 раза)", c: 3 },
+      { ar: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ", tr: "Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун...", ru: "Защита от любого вреда вечером (3 раза)", c: 3 },
+      { ar: "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ", tr: "Аллахумма инни ас'алюкаль-'афийата фид-дунья валь-ахыра", ru: "Просьба о благополучии в обоих мирах (3 раза)", c: 3 }
+    ]
+  };
 
-  let idx = 0, count = 0, target = 33;
+  // Загружаем сохранённое состояние из памяти устройства
+  let state = { tab: 'zikr', idx: 0, count: 0, target: 33 };
+  try {
+    const saved = JSON.parse(localStorage.getItem('tasbih_memory_v1'));
+    if (saved && typeof saved.count === 'number') state = saved;
+  } catch (e) {}
+
+  function saveMemory() {
+    try { localStorage.setItem('tasbih_memory_v1', JSON.stringify(state)); } catch (e) {}
+  }
+
   const circle = document.getElementById('progCircle');
-  const circumference = 2 * Math.PI * 106;
+  const circumference = 2 * Math.PI * 103;
+  circle.style.strokeDasharray = circumference;
 
-  function renderAzkar() {
-    document.getElementById('stepInfo').innerText = `${idx + 1} / ${list.length}`;
-    document.getElementById('azkarAr').innerText = list[idx].ar;
-    document.getElementById('azkarTr').innerText = list[idx].tr;
-    document.getElementById('azkarRu').innerText = list[idx].ru;
-  }
-
-  function updateUI() {
-    document.getElementById('num').innerText = count;
-    if (target === 0) {
-      document.getElementById('goalText').innerText = 'свободный счёт';
-      circle.style.strokeDashoffset = 0;
-    } else {
-      document.getElementById('goalText').innerText = count >= target ? '✨ Цель достигнута!' : `из ${target}`;
-      const ratio = Math.min(count / target, 1);
-      circle.style.strokeDashoffset = circumference - ratio * circumference;
-    }
-  }
-
-  document.getElementById('tapBtn').addEventListener('click', function() {
-    count++;
-    updateUI();
-    try {
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-        if (target > 0 && count === target) window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-        else window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
-      }
-    } catch (e) {}
-  });
-
-  document.getElementById('resetBtn').addEventListener('click', function() {
-    count = 0;
-    updateUI();
-  });
-
-  document.getElementById('nextAzkarBtn').addEventListener('click', function() {
-    idx = (idx + 1) % list.length;
-    count = 0;
-    target = list[idx].c;
-    renderAzkar();
-    updateUI();
-  });
-
-  document.querySelectorAll('.target-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      target = parseInt(this.getAttribute('data-t'));
-      document.querySelectorAll('.target-btn').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      updateUI();
-    });
-  });
-
-  renderAzkar();
-  updateUI();
-</script>
-</body>
-</html>
+  function switchTab(newTab) {
+    state.tab = newTab;
