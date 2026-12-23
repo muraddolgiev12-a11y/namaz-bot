@@ -2,7 +2,9 @@ name: Prayer Bot Runner
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/15 * * * *'
+  repository_dispatch:
+    types: [switch_city]
   workflow_dispatch:
 
 jobs:
@@ -26,9 +28,10 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+          NEW_CITY: ${{ github.event.client_payload.city }}
         run: python bot.py
 
-      - name: Сохранить номер нового сообщения
+      - name: Сохранить состояние
         run: |
           if [ -f state.json ]; then
             git config --local user.email "action@github.com"
