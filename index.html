@@ -45,7 +45,7 @@ svg{position:absolute;top:0;left:0;transform:rotate(-90deg);pointer-events:none}
   <button type="button" class="tap" id="tap"><span style="font-size:18px">🌙</span><span class="count" id="num">0</span><span class="sub" id="goal">из 33</span></button>
 </div>
 <button type="button" class="reset" id="rst">↺ Сбросить</button>
-<script>
+  <script>
 const h=new Date().getHours(),morn=h>=3&&h<15;
 const D={
   z:[
@@ -79,8 +79,8 @@ const D={
   ]
 };
 let st={tab:"z",idx:0,cnt:0,trg:100};
-try{let s=JSON.parse(localStorage.getItem("tasbih_v6"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
-const save=()=>{try{localStorage.setItem("tasbih_v6",JSON.stringify(st));}catch(e){}};
+try{let s=JSON.parse(localStorage.getItem("tasbih_v7"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
+const save=()=>{try{localStorage.setItem("tasbih_v7",JSON.stringify(st));}catch(e){}};
 const circ=2*Math.PI*94,prog=document.getElementById("prog");
 function draw(){
   document.getElementById("tabZ").classList.toggle("active",st.tab==="z");
@@ -94,3 +94,18 @@ function draw(){
   document.querySelectorAll(".t-btn").forEach(b=>b.classList.toggle("active",+b.dataset.t===st.trg));
   document.getElementById("num").textContent=st.cnt;
   if(st.trg===0){document.getElementById("goal").textContent="свободный счёт";prog.style.strokeDashoffset=0;}
+  else{document.getElementById("goal").textContent=st.cnt>=st.trg?"✨ Цель достигнута!":"из "+st.trg;prog.style.strokeDashoffset=circ-Math.min(st.cnt/st.trg,1)*circ;}
+}
+const tap=document.getElementById("tap");
+tap.onclick=()=>{tap.classList.add("bump");st.cnt++;save();draw();if(navigator.vibrate)navigator.vibrate(25);setTimeout(()=>tap.classList.remove("bump"),140);};
+document.getElementById("rst").onclick=()=>{st.cnt=0;save();draw();};
+document.getElementById("tabZ").onclick=()=>{st.tab="z";st.idx=0;st.trg=D.z[0].c;save();draw();};
+document.getElementById("tabA").onclick=()=>{st.tab="a";st.idx=0;st.trg=D.a[0].c;save();draw();};
+document.getElementById("nxt").onclick=()=>{let L=st.tab==="z"?D.z:D.a;st.idx=(st.idx+1)%L.length;st.trg=L[st.idx].c;save();draw();};
+document.getElementById("prv").onclick=()=>{let L=st.tab==="z"?D.z:D.a;st.idx=(st.idx-1+L.length)%L.length;st.trg=L[st.idx].c;save();draw();};
+document.querySelectorAll(".t-btn").forEach(b=>b.onclick=()=>{st.trg=+b.dataset.t;save();draw();});
+draw();
+</script>
+</body>
+</html>
+
