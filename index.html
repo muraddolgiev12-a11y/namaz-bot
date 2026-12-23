@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Тасбих и Азкары</title>
-<script src="https://telegram.org"></script>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 14px 22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 20% 10%,#fff0f5 0%,#ffd1e0 45%,#ff9ebb 100%);color:#59142c;overflow:hidden}
@@ -47,7 +46,6 @@ svg{position:absolute;top:0;left:0;transform:rotate(-90deg);pointer-events:none}
 </div>
 <button type="button" class="reset" id="rst">↺ Сбросить</button>
 <script>
-try{window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();}catch(e){}
 const h=new Date().getHours(),morn=h>=3&&h<15;
 const D={
   z:[
@@ -80,15 +78,14 @@ const D={
     {a:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",t:"Субханаллахи ва бихамдихи",r:"Слава Аллаху и хвала Ему — вечерний тасбих (100 раз)",c:100}
   ]
 };
-const pick=(arr,i)=>arr.slice(i%arr.length).find(()=>true);
 let st={tab:"z",idx:0,cnt:0,trg:100};
-try{let s=JSON.parse(localStorage.getItem("tasbih_v5"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
-const save=()=>{try{localStorage.setItem("tasbih_v5",JSON.stringify(st));}catch(e){}};
+try{let s=JSON.parse(localStorage.getItem("tasbih_v6"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
+const save=()=>{try{localStorage.setItem("tasbih_v6",JSON.stringify(st));}catch(e){}};
 const circ=2*Math.PI*94,prog=document.getElementById("prog");
 function draw(){
   document.getElementById("tabZ").classList.toggle("active",st.tab==="z");
   document.getElementById("tabA").classList.toggle("active",st.tab==="a");
-  let L=st.tab==="z"?D.z:D.a,it=pick(L,st.idx);
+  let L=st.tab==="z"?D.z:D.a,it=L[st.idx%L.length];
   document.getElementById("bdg").textContent=st.tab==="z"?"📿 Зикры":(morn?"🌅 Утренние азкары":"🌇 Вечерние азкары");
   document.getElementById("stp").textContent=((st.idx%L.length)+1)+" / "+L.length;
   document.getElementById("ar").textContent=it.a;
@@ -96,3 +93,4 @@ function draw(){
   document.getElementById("ru").textContent=it.r;
   document.querySelectorAll(".t-btn").forEach(b=>b.classList.toggle("active",+b.dataset.t===st.trg));
   document.getElementById("num").textContent=st.cnt;
+  if(st.trg===0){document.getElementById("goal").textContent="свободный счёт";prog.style.strokeDashoffset=0;}
