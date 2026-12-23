@@ -6,81 +6,82 @@
 <title>Тасбих и Азкары</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 16px 26px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 20% 10%,#fff0f5 0%,#ffd1e0 45%,#ff9ebb 100%);color:#59142c;overflow:hidden}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 14px 22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 20% 10%,#fff0f5 0%,#ffd1e0 45%,#ff9ebb 100%);color:#59142c;overflow:hidden}
 .tabs{display:flex;width:100%;max-width:400px;background:rgba(255,255,255,.6);border-radius:16px;padding:4px}
-.tab-btn{flex:1;border:0;background:transparent;padding:9px 0;border-radius:13px;font-size:13px;font-weight:700;color:#8c3b57;cursor:pointer;transition:all .3s ease}
+.tab-btn{flex:1;border:0;background:transparent;padding:8px 0;border-radius:13px;font-size:13px;font-weight:700;color:#8c3b57;cursor:pointer;transition:all .3s ease}
 .tab-btn.active{background:linear-gradient(135deg,#ff5e94,#e02868);color:#fff;box-shadow:0 4px 12px rgba(224,40,104,.25)}
-.card{width:100%;max-width:400px;background:rgba(255,255,255,.82);border:1px solid #fff;border-radius:22px;padding:14px 16px;box-shadow:0 10px 30px rgba(214,51,108,.12);text-align:center}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.card{width:100%;max-width:400px;background:rgba(255,255,255,.85);border:1px solid #fff;border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px rgba(214,51,108,.12);text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .badge{background:rgba(255,94,148,.16);color:#b81d52;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
 .step{font-size:12px;font-weight:700;color:#a8325a}
-.ar{font-size:18px;font-weight:700;color:#3d0a1c;margin:5px 0 4px;direction:rtl}
-.tr{font-size:13.5px;font-weight:700;color:#6e1937;margin-bottom:3px}
-.ru{font-size:12px;color:#8c3b57;line-height:1.35}
-.next-btn{margin-top:9px;background:rgba(255,94,148,.14);border:1px solid rgba(255,94,148,.35);color:#b81d52;border-radius:14px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer}
-.targets{display:flex;gap:8px;justify-content:center;margin:6px 0}
-.t-btn{background:rgba(255,255,255,.65);border:1.5px solid rgba(255,94,148,.35);color:#7a1c3b;padding:6px 14px;border-radius:20px;font-weight:700;font-size:13px;cursor:pointer;transition:all .25s ease}
+.ar{font-size:16px;font-weight:700;color:#3d0a1c;margin:4px 0;direction:rtl;line-height:1.35}
+.tr{font-size:13px;font-weight:700;color:#6e1937;margin-bottom:3px;line-height:1.25}
+.ru{font-size:11.5px;color:#8c3b57;line-height:1.3}
+.nav-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.nav-btn{background:rgba(255,94,148,.14);border:1px solid rgba(255,94,148,.35);color:#b81d52;border-radius:14px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer}
+.targets{display:flex;gap:6px;justify-content:center;margin:4px 0}
+.t-btn{background:rgba(255,255,255,.65);border:1.5px solid rgba(255,94,148,.35);color:#7a1c3b;padding:5px 12px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer;transition:all .25s ease}
 .t-btn.active{background:linear-gradient(135deg,#ff5e94,#e02868);color:#fff;border-color:transparent}
-.ring{position:relative;width:224px;height:224px;display:flex;align-items:center;justify-content:center}
+.ring{position:relative;width:206px;height:206px;display:flex;align-items:center;justify-content:center}
 svg{position:absolute;top:0;left:0;transform:rotate(-90deg);pointer-events:none}
 #prog{transition:stroke-dashoffset .4s cubic-bezier(.22,1,.36,1)}
-.tap{width:190px;height:190px;border-radius:50%;border:0;outline:0;background:linear-gradient(145deg,#ff7aa8 0%,#e62e6b 100%);box-shadow:0 16px 38px rgba(230,46,107,.42),inset 0 4px 14px rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;touch-action:manipulation;transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.tap{width:174px;height:174px;border-radius:50%;border:0;outline:0;background:linear-gradient(145deg,#ff7aa8 0%,#e62e6b 100%);box-shadow:0 14px 32px rgba(230,46,107,.4),inset 0 4px 12px rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;touch-action:manipulation;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
 .tap:active,.tap.bump{transform:scale(.92)}
-.count{font-size:60px;font-weight:800;line-height:1;pointer-events:none}
-.sub{font-size:13px;font-weight:600;opacity:.94;margin-top:6px;pointer-events:none}
-.reset{background:rgba(255,255,255,.85);border:1px solid #fff;color:#7a1c3b;padding:11px 28px;border-radius:24px;font-size:14px;font-weight:700;cursor:pointer}
+.count{font-size:54px;font-weight:800;line-height:1;pointer-events:none}
+.sub{font-size:12px;font-weight:600;opacity:.94;margin-top:5px;pointer-events:none}
+.reset{background:rgba(255,255,255,.85);border:1px solid #fff;color:#7a1c3b;padding:9px 24px;border-radius:24px;font-size:13px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="tabs">
-  <button type="button" class="tab-btn active" id="tabZ">📿 Зикры</button>
-  <button type="button" class="tab-btn" id="tabA">🌅 Азкары</button>
-</div>
+<div class="tabs"><button type="button" class="tab-btn active" id="tabZ">📿 Зикры</button><button type="button" class="tab-btn" id="tabA">🌅 Азкары</button></div>
 <div class="card">
   <div class="top"><span class="badge" id="bdg">📿 Зикры</span><span class="step" id="stp">1 / 5</span></div>
-  <div class="ar" id="ar"></div>
-  <div class="tr" id="tr"></div>
-  <div class="ru" id="ru"></div>
-  <button type="button" class="next-btn" id="nxt">Следующий ↻</button>
+  <div class="ar" id="ar"></div><div class="tr" id="tr"></div><div class="ru" id="ru"></div>
+  <div class="nav-row"><button type="button" class="nav-btn" id="prv">← Назад</button><button type="button" class="nav-btn" id="nxt">Дальше →</button></div>
 </div>
-<div class="targets">
-  <button type="button" class="t-btn" data-t="3">3</button>
-  <button type="button" class="t-btn active" data-t="33">33</button>
-  <button type="button" class="t-btn" data-t="99">99</button>
-  <button type="button" class="t-btn" data-t="100">100</button>
-  <button type="button" class="t-btn" data-t="0">∞</button>
-</div>
+<div class="targets"><button type="button" class="t-btn" data-t="1">1</button><button type="button" class="t-btn" data-t="3">3</button><button type="button" class="t-btn active" data-t="33">33</button><button type="button" class="t-btn" data-t="100">100</button><button type="button" class="t-btn" data-t="0">∞</button></div>
 <div class="ring">
-  <svg width="224" height="224"><circle stroke="rgba(255,255,255,.45)" stroke-width="8" fill="transparent" r="103" cx="112" cy="112"/><circle id="prog" stroke="#ff2e74" stroke-width="8" stroke-linecap="round" fill="transparent" r="103" cx="112" cy="112" stroke-dasharray="647" stroke-dashoffset="647"/></svg>
-  <button type="button" class="tap" id="tap"><span style="font-size:19px">🌙</span><span class="count" id="num">0</span><span class="sub" id="goal">из 33</span></button>
+  <svg width="206" height="206"><circle stroke="rgba(255,255,255,.45)" stroke-width="8" fill="transparent" r="94" cx="103" cy="103"/><circle id="prog" stroke="#ff2e74" stroke-width="8" stroke-linecap="round" fill="transparent" r="94" cx="103" cy="103" stroke-dasharray="590" stroke-dashoffset="590"/></svg>
+  <button type="button" class="tap" id="tap"><span style="font-size:18px">🌙</span><span class="count" id="num">0</span><span class="sub" id="goal">из 33</span></button>
 </div>
 <button type="button" class="reset" id="rst">↺ Сбросить</button>
 <script>
 const h=new Date().getHours(),morn=h>=3&&h<15;
 const D={
   z:[
-    {a:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",t:"Субханаллахи ва бихамдихи",r:"Слава Аллаху и хвала Ему (100 раз)",c:100},
-    {a:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",t:"Астагфируллаха ва атубу иляйхи",r:"Прошу прощения у Аллаха и каюсь (100 раз)",c:100},
+    {a:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",t:"Субханаллахи ва бихамдихи",r:"Слава Аллаху и хвала Ему — прощаются грехи (100 раз)",c:100},
+    {a:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",t:"Астагфируллаха ва атубу иляйхи",r:"Прошу прощения у Аллаха и каюсь перед Ним (100 раз)",c:100},
     {a:"اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",t:"Аллахумма салли ва саллим 'аля набиййина Мухаммад",r:"Салават Пророку ﷺ (33 раза)",c:33},
     {a:"لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",t:"Ля хауля ва ля куввата илля биллях",r:"Сокровище из сокровищниц Рая (33 раза)",c:33},
-    {a:"سُبْحَانَ اللَّهِ • الْحَمْدُ لِلَّهِ • اللَّهُ أَكْبَرُ",t:"Субханаллах • Альхамдулиллях • Аллаху Акбар",r:"По 33 раза каждого слова",c:33}
+    {a:"سُبْحَانَ اللَّهِ • الْحَمْدُ لِلَّهِ • اللَّهُ أَكْبَرُ",t:"Субханаллах • Альхамдулиллях • Аллаху Акбар",r:"По 33 раза каждого слова после намаза",c:33},
+    {a:"لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",t:"Ля иляха илляллаху вахдаху ля шарика лях, ляхуль-мульку ва ляхуль-хамд...",r:"Награда как за освобождение рабов и защита от шайтана (100 раз)",c:100}
   ],
   a:morn?[
-    {a:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ",t:"Асбахна ва асбахаль-мульку лиллях",r:"Утренний зикр (3 раза)",c:3},
-    {a:"رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا",t:"Радийту билляхи Раббан, ва биль-Ислями динан",r:"Довольна я Аллахом как Господом (3 раза)",c:3},
-    {a:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ",t:"Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун",r:"Защита от вреда утром (3 раза)",c:3},
-    {a:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",t:"Йа Хаййу йа Каййуму би-рахматика астагыс",r:"К Твоей милости взываю (3 раза)",c:3}
+    {a:"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ",t:"Аят аль-Курси (Сура Аль-Бакара, 255)",r:"Защита Аллаха до самого вечера (1 раз)",c:1},
+    {a:"قُلْ هُوَ اللَّهُ أَحَدٌ • الْفَلَقِ • النَّاسِ",t:"Суры Аль-Ихляс, Аль-Фаляк и Ан-Нас",r:"Защита от всякого зла и сглаза (по 3 раза каждую)",c:3},
+    {a:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ",t:"Асбахна ва асбахаль-мульку лилляхи валь-хамду лиллях...",r:"Мы дожили до утра, и власть принадлежит Аллаху (1 раз)",c:1},
+    {a:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ",t:"Аллахумма Анта Рабби ля иляха илля Анта, халяктани...",r:"Саййидуль-истигфар — главная мольба о прощении (1 раз)",c:1},
+    {a:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ",t:"Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун филь-арды ва ля фис-самаи...",r:"Ничто не навредит на земле и на небесах (3 раза)",c:3},
+    {a:"رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا",t:"Радийту билляхи Раббан, ва биль-Ислями динан, ва би-Мухаммадин набиййан",r:"Довольна я Аллахом как Господом, Исламом как религией (3 раза)",c:3},
+    {a:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",t:"Йа Хаййу йа Каййуму би-рахматика астагыс, аслих ли ша'ни кулляху...",r:"О Живой, О Вечносущий, приведи в порядок все мои дела (1 раз)",c:1},
+    {a:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا",t:"Аллахумма инни ас'алюка 'ильман нафи'ан ва ризкан таййибан ва 'амалян мутакаббалян",r:"Просьба о полезном знании, благом уделе и принятых делах (1 раз)",c:1},
+    {a:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",t:"Субханаллахи ва бихамдихи",r:"Слава Аллаху и хвала Ему — утренний тасбих (100 раз)",c:100}
   ]:[
-    {a:"أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ",t:"Амсайна ва амсаль-мульку лиллях",r:"Вечерний зикр (3 раза)",c:3},
-    {a:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",t:"А'узу би-кялимати-Лляхи-т-таммати мин шарри ма халяк",r:"Защита вечером (3 раза)",c:3},
-    {a:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ",t:"Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун",r:"Защита от вреда вечером (3 раза)",c:3},
-    {a:"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ",t:"Аллахумма инни ас'алюкаль-'афийата",r:"Просьба о благополучии (3 раза)",c:3}
+    {a:"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ",t:"Аят аль-Курси (Сура Аль-Бакара, 255)",r:"Защита Аллаха до самого утра (1 раз)",c:1},
+    {a:"قُلْ هُوَ اللَّهُ أَحَدٌ • الْفَلَقِ • النَّاسِ",t:"Суры Аль-Ихляс, Аль-Фаляк и Ан-Нас",r:"Защита от всякого зла ночью (по 3 раза каждую)",c:3},
+    {a:"أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ",t:"Амсайна ва амсаль-мульку лилляхи валь-хамду лиллях...",r:"Мы дожили до вечера, и власть принадлежит Аллаху (1 раз)",c:1},
+    {a:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ",t:"Аллахумма Анта Рабби ля иляха илля Анта, халяктани...",r:"Саййидуль-истигфар — главная мольба о прощении (1 раз)",c:1},
+    {a:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",t:"А'узу би-кялимати-Лляхи-т-таммати мин шарри ма халяк",r:"Защита совершенными словами Аллаха от зла творений (3 раза)",c:3},
+    {a:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ",t:"Бисмилляхи-ллязи ля йадурру ма'асмихи шай'ун филь-арды ва ля фис-самаи...",r:"Ничто не навредит этой ночью (3 раза)",c:3},
+    {a:"رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا",t:"Радийту билляхи Раббан, ва биль-Ислями динан, ва би-Мухаммадин набиййан",r:"Довольна я Аллахом как Господом и Исламом как религией (3 раза)",c:3},
+    {a:"اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا",t:"Аллахумма бика амсайна, ва бика асбахна, ва бика нахья, ва бика намуту...",r:"О Аллах, благодаря Тебе мы дожили до вечера и к Тебе возвращение (1 раз)",c:1},
+    {a:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",t:"Субханаллахи ва бихамдихи",r:"Слава Аллаху и хвала Ему — вечерний тасбих (100 раз)",c:100}
   ]
 };
 let st={tab:"z",idx:0,cnt:0,trg:33};
-try{let s=JSON.parse(localStorage.getItem("tasbih_v3"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
-const save=()=>{try{localStorage.setItem("tasbih_v3",JSON.stringify(st));}catch(e){}};
-const circ=2*Math.PI*103,prog=document.getElementById("prog");
+try{let s=JSON.parse(localStorage.getItem("tasbih_v4"));if(s&&typeof s.cnt==="number")st=s;}catch(e){}
+const save=()=>{try{localStorage.setItem("tasbih_v4",JSON.stringify(st));}catch(e){}};
+const circ=2*Math.PI*94,prog=document.getElementById("prog");
 function draw(){
   document.getElementById("tabZ").classList.toggle("active",st.tab==="z");
   document.getElementById("tabA").classList.toggle("active",st.tab==="a");
@@ -90,19 +91,3 @@ function draw(){
   document.getElementById("ar").textContent=it.a;
   document.getElementById("tr").textContent=it.t;
   document.getElementById("ru").textContent=it.r;
-  document.querySelectorAll(".t-btn").forEach(b=>b.classList.toggle("active",+b.dataset.t===st.trg));
-  document.getElementById("num").textContent=st.cnt;
-  if(st.trg===0){document.getElementById("goal").textContent="свободный счёт";prog.style.strokeDashoffset=0;}
-  else{document.getElementById("goal").textContent=st.cnt>=st.trg?"✨ Цель достигнута!":"из "+st.trg;prog.style.strokeDashoffset=circ-Math.min(st.cnt/st.trg,1)*circ;}
-}
-const tap=document.getElementById("tap");
-tap.onclick=()=>{tap.classList.add("bump");st.cnt++;save();draw();if(navigator.vibrate)navigator.vibrate(25);setTimeout(()=>tap.classList.remove("bump"),140);};
-document.getElementById("rst").onclick=()=>{st.cnt=0;save();draw();};
-document.getElementById("tabZ").onclick=()=>{st.tab="z";st.idx=0;st.trg=D.z[0].c;save();draw();};
-document.getElementById("tabA").onclick=()=>{st.tab="a";st.idx=0;st.trg=D.a[0].c;save();draw();};
-document.getElementById("nxt").onclick=()=>{let L=D[st.tab];st.idx=(st.idx+1)%L.length;st.trg=L[st.idx].c;save();draw();};
-document.querySelectorAll(".t-btn").forEach(b=>b.onclick=()=>{st.trg=+b.dataset.t;save();draw();});
-draw();
-</script>
-</body>
-</html>
