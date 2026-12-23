@@ -59,8 +59,6 @@ def build_text(city_key, ev_type):
     if not d:
         return "Ошибка загрузки расписания"
     t, s = d["times"], d["sched"]
-    if ev_type == "TEST_0250":
-        return f"⏰ **Пора делать намаз: Суннат (тест 02:50) — {d['name']}**\n\n{s}\n\n{AZKARS['after_prayer']}"
     if ev_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
         az = AZKARS["morning"] if ev_type == "Фаджр" else (AZKARS["evening"] if ev_type == "Аср" else AZKARS["after_prayer"])
         return f"⏰ **Пора делать намаз: {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
@@ -125,15 +123,16 @@ def main():
     events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
     events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
     events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
-    events.append((f"{today}_{city}_TEST_0250", "TEST_0250", d["tz"].localize(datetime.strptime(f"{today} 02:50", "%Y-%m-%d %H:%M"))))
 
     for key, ev_type, ev_dt in events:
-        if 0 <= (now - ev_dt).total_seconds() / 60 <= 25:
+        diff_min = (now - ev_dt).total_seconds() / 60
+        if -1.5 <= diff_min <= 25:
             if st.get("last_event") != key:
                 for k in ["last_msg_id", "last_name_id"]:
                     if st.get(k):
                         requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
-                id1, id2 = send_prayer_pair(city, ev_type, wait_sec=60)
+                wait = max(0, min(60, int((ev_dt - now).total_seconds())))
+                id1, id2 = send_prayer_pair(city, ev_type, wait_sec=wait)
                 st["last_name_id"] = id1
                 st["last_msg_id"] = id2
                 st["last_event"] = key
@@ -185,5 +184,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
