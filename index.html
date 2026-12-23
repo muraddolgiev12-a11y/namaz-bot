@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Тасбих и Азкары</title>
 <script src="https://telegram.org"></script>
@@ -16,13 +17,13 @@
   }
   .tabs {
     display: flex; width: 100%; max-width: 400px;
-    background: rgba(255, 255, 255, 0.55); border-radius: 16px; padding: 4px;
+    background: rgba(255, 255, 255, 0.6); border-radius: 16px; padding: 4px;
     box-shadow: 0 4px 15px rgba(214, 51, 108, 0.08);
   }
   .tab-btn {
     flex: 1; border: none; background: transparent; padding: 9px 0;
     border-radius: 13px; font-size: 13px; font-weight: 700; color: #8c3b57;
-    cursor: pointer; transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer; transition: all 0.3s ease;
   }
   .tab-btn.active {
     background: linear-gradient(135deg, #ff5e94, #e02868); color: #fff;
@@ -30,12 +31,11 @@
   }
   .azkar-card {
     width: 100%; max-width: 400px;
-    background: rgba(255, 255, 255, 0.76);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.95);
     border-radius: 22px; padding: 14px 16px;
     box-shadow: 0 10px 30px rgba(214, 51, 108, 0.12);
-    text-align: center; transition: opacity 0.3s ease, transform 0.3s ease;
+    text-align: center;
   }
   .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .badge {
@@ -48,34 +48,30 @@
   .azkar-ru { font-size: 12px; color: #8c3b57; line-height: 1.35; }
   .next-btn {
     margin-top: 9px; background: rgba(255, 94, 148, 0.14); border: 1px solid rgba(255, 94, 148, 0.35);
-    color: #b81d52; border-radius: 14px; padding: 6px 14px; font-size: 12px; font-weight: 700;
-    cursor: pointer; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: #b81d52; border-radius: 14px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
-  .next-btn:active { transform: scale(0.94); }
-
   .targets { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
   .target-btn {
     background: rgba(255, 255, 255, 0.65); border: 1.5px solid rgba(255, 94, 148, 0.35);
-    color: #7a1c3b; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px;
-    cursor: pointer; transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    color: #7a1c3b; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer;
+    transition: all 0.25s ease;
   }
   .target-btn.active {
     background: linear-gradient(135deg, #ff5e94, #e02868); color: #fff; border-color: transparent;
-    box-shadow: 0 4px 12px rgba(224, 40, 104, 0.28); transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(224, 40, 104, 0.28);
   }
-
   .ring-wrap { position: relative; width: 224px; height: 224px; display: flex; align-items: center; justify-content: center; }
   svg.progress-ring { position: absolute; top: 0; left: 0; transform: rotate(-90deg); pointer-events: none; }
-  #progCircle { transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  #progCircle { transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
   .tap-circle {
-    width: 190px; height: 190px; border-radius: 50%;
+    width: 190px; height: 190px; border-radius: 50%; border: none; outline: none;
     background: linear-gradient(145deg, #ff7aa8 0%, #e62e6b 100%);
     box-shadow: 0 16px 38px rgba(230, 46, 107, 0.42), inset 0 4px 14px rgba(255, 255, 255, 0.55);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     color: white; cursor: pointer; touch-action: manipulation;
-    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
   }
-  .tap-circle.tapped {
+  .tap-circle:active, .tap-circle.tapped {
     transform: scale(0.92);
     box-shadow: 0 8px 20px rgba(230, 46, 107, 0.32), inset 0 4px 14px rgba(255, 255, 255, 0.65);
   }
@@ -83,44 +79,42 @@
   .count {
     font-size: 60px; font-weight: 800; line-height: 1; pointer-events: none;
     text-shadow: 0 2px 10px rgba(130, 10, 50, 0.22);
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .count.bump { transform: scale(1.12); }
-  .sub { font-size: 13px; font-weight: 600; opacity: 0.94; margin-top: 6px; pointer-events: none; }
-
-  .reset-btn {
-    background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.95);
-    color: #7a1c3b; padding: 11px 28px; border-radius: 24px; font-size: 14px; font-weight: 700;
-    box-shadow: 0 4px 15px rgba(180, 40, 85, 0.1); cursor: pointer;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .reset-btn:active { transform: scale(0.94); }
+  .count.bump { transform: scale(1.13); }
+  .sub { font-size: 13px; font-weight: 600; opacity: 0.94; margin-top: 6px; pointer-events: none; }
+  .reset-btn {
+    background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.95);
+    color: #7a1c3b; padding: 11px 28px; border-radius: 24px; font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 15px rgba(180, 40, 85, 0.1); cursor: pointer; touch-action: manipulation;
+  }
+  .reset-btn:active { transform: scale(0.95); }
 </style>
 </head>
 <body>
 
   <div class="tabs">
-    <button class="tab-btn active" id="tabZikr" onclick="switchTab('zikr')">📿 Зикры</button>
-    <button class="tab-btn" id="tabAzkar" onclick="switchTab('azkar')">🌅 Азкары</button>
+    <button type="button" class="tab-btn active" id="tabZikr">📿 Зикры</button>
+    <button type="button" class="tab-btn" id="tabAzkar">🌅 Азкары</button>
   </div>
 
-  <div class="azkar-card" id="cardBox">
+  <div class="azkar-card">
     <div class="top-row">
-      <div class="badge" id="timeBadge">📿 Ежедневные зикры</div>
+      <div class="badge" id="timeBadge">📿 Зикры</div>
       <div class="step-info" id="stepInfo">1 / 5</div>
     </div>
     <div class="azkar-ar" id="azkarAr">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>
     <div class="azkar-tr" id="azkarTr">Субханаллахи ва бихамдихи</div>
     <div class="azkar-ru" id="azkarRu">Слава Аллаху и хвала Ему (100 раз)</div>
-    <button class="next-btn" id="nextAzkarBtn">Следующий ↻</button>
+    <button type="button" class="next-btn" id="nextAzkarBtn">Следующий ↻</button>
   </div>
 
   <div class="targets">
-    <button class="target-btn" data-t="3">3</button>
-    <button class="target-btn active" data-t="33">33</button>
-    <button class="target-btn" data-t="99">99</button>
-    <button class="target-btn" data-t="100">100</button>
-    <button class="target-btn" data-t="0">∞</button>
+    <button type="button" class="target-btn" data-t="3">3</button>
+    <button type="button" class="target-btn active" data-t="33">33</button>
+    <button type="button" class="target-btn" data-t="99">99</button>
+    <button type="button" class="target-btn" data-t="100">100</button>
+    <button type="button" class="target-btn" data-t="0">∞</button>
   </div>
 
   <div class="ring-wrap">
@@ -128,14 +122,14 @@
       <circle stroke="rgba(255,255,255,0.45)" stroke-width="8" fill="transparent" r="103" cx="112" cy="112"/>
       <circle id="progCircle" stroke="#ff2e74" stroke-width="8" stroke-linecap="round" fill="transparent" r="103" cx="112" cy="112" stroke-dasharray="647" stroke-dashoffset="647"/>
     </svg>
-    <div class="tap-circle" id="tapBtn">
-      <div class="moon">🌙</div>
-      <div class="count" id="num">0</div>
-      <div class="sub" id="goalText">из 33</div>
-    </div>
+    <button type="button" class="tap-circle" id="tapBtn">
+      <span class="moon">🌙</span>
+      <span class="count" id="num">0</span>
+      <span class="sub" id="goalText">из 33</span>
+    </button>
   </div>
 
-  <button class="reset-btn" id="resetBtn">↺ Сбросить</button>
+  <button type="button" class="reset-btn" id="resetBtn">↺ Сбросить</button>
 
 <script>
   try {
@@ -169,20 +163,22 @@
     ]
   };
 
-  // Загружаем сохранённое состояние из памяти устройства
   let state = { tab: 'zikr', idx: 0, count: 0, target: 33 };
   try {
-    const saved = JSON.parse(localStorage.getItem('tasbih_memory_v1'));
+    const saved = JSON.parse(localStorage.getItem('tasbih_memory_v2'));
     if (saved && typeof saved.count === 'number') state = saved;
   } catch (e) {}
 
   function saveMemory() {
-    try { localStorage.setItem('tasbih_memory_v1', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('tasbih_memory_v2', JSON.stringify(state)); } catch (e) {}
   }
 
   const circle = document.getElementById('progCircle');
   const circumference = 2 * Math.PI * 103;
   circle.style.strokeDasharray = circumference;
 
-  function switchTab(newTab) {
-    state.tab = newTab;
+  function renderAll() {
+    document.getElementById('tabZikr').classList.toggle('active', state.tab === 'zikr');
+    document.getElementById('tabAzkar').classList.toggle('active', state.tab === 'azkar');
+
+    const list = DATA[state.tab];
