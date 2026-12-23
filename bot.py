@@ -1,7 +1,4 @@
-import os
-import sys
-import json
-import requests
+import os, sys, json, requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 import pytz
@@ -12,217 +9,159 @@ CHAT_ID = os.getenv("CHAT_ID")
 STATE_FILE = "state.json"
 
 CITIES = {
-    "nazran": {
-        "name": "Назрань",
-        "url": "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064",
-        "tz": "Europe/Moscow"
-    },
-    "moscow": {
-        "name": "Москва",
-        "url": "https://sajda." + "com/ru/prayer-times/russia/moscow/524901",
-        "tz": "Europe/Moscow"
-    }
+    "nazran": {"name": "Назрань", "url": "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064", "tz": "Europe/Moscow"},
+    "moscow": {"name": "Москва", "url": "https://sajda." + "com/ru/prayer-times/russia/moscow/524901", "tz": "Europe/Moscow"}
 }
 
 AZKARS = {
-    "morning": (
-        "🌅 **Утренние азкары:**\n"
-        "1. «Асбахна ва асбахаль-мульку лилляхи, валь-хамду лилляхи, ля иляха илляллаху вахдаху ля шарика лях...»\n"
-        "2. «Аллахумма бика асбахна, ва бика амсайна, ва бика нахья, ва бика намуту ва иляйкан-нушур».\n"
-        "3. Чтение сур Аль-Ихляс, Аль-Фаляк и Ан-Нас (по 3 раза)."
-    ),
-    "evening": (
-        "🌇 **Вечерние азкары:**\n"
-        "1. «Амсайна ва амсаль-мульку лилляхи, валь-хамду лилляхи, ля иляха илляллаху вахдаху ля шарика лях...»\n"
-        "2. «Аллахумма бика амсайна, ва бика асбахна, ва бика нахья, ва бика намуту ва иляйкаль-масыр».\n"
-        "3. Чтение сур Аль-Ихляс, Аль-Фаляк и Ан-Нас (по 3 раза)."
-    ),
-    "after_prayer": (
-        "📿 **Азкары после обязательного намаза:**\n"
-        "• «Астагфируллах» (3 раза).\n"
-        "• «Аллахумма Антас-Саляму ва минкас-саляму, табаракта йа Заль-Джаляли валь-Икрам».\n"
-        "• Субханаллах (33), Альхамдулиллях (33), Аллаху Акбар (34) + Аят аль-Курси."
-    ),
-    "before_sleep": (
-        "🌙 **Подготовка ко сну (чтобы не проспать Тахаджуд):**\n"
-        "Сейчас лучшее время завершить дела и лечь спать.\n\n"
-        "**Рекомендации перед сном:**\n"
-        "• Сделайте омовение (вуду) перед сном.\n"
-        "• Прочитайте Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n"
-        "• Поставьте будильник за 15–20 минут до времени Тахаджуда."
-    ),
-    "tahajjud": (
-        "✨ **Наступило время Тахаджуд-намаза (последняя треть ночи)!**\n\n"
-        "**Рекомендации для этого времени:**\n"
-        "• Совершите омовение и начните с 2 легких ракаатов.\n"
-        "• Читайте Коран вдумчиво и не торопитесь в поклонах.\n"
-        "• Делайте как можно больше дуа — в последнюю треть ночи Всевышний отвечает на мольбы."
-    )
+    "morning": "🌅 **Утренние азкары:**\n1. «Асбахна ва асбахаль-мульку лилляхи...»\n2. «Аллахумма бика асбахна ва бика амсайна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "evening": "🌇 **Вечерние азкары:**\n1. «Амсайна ва амсаль-мульку лилляхи...»\n2. «Аллахумма бика амсайна ва бика асбахна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "after_prayer": "📿 **Азкары после намаза:**\n• «Астагфируллах» (3 раза).\n• «Аллахумма Антас-Саляму ва минкас-саляму...»\n• Субханаллах (33), Альхамдулиллях (33), Аллаху Акбар (34) + Аят аль-Курси.",
+    "before_sleep": "🌙 **Подготовка ко сну (чтобы не проспать Тахаджуд):**\n• Сделайте вуду перед сном.\n• Прочитайте Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n• Поставьте будильник за 15–20 минут до Тахаджуда.",
+    "tahajjud": "✨ **Наступило время Тахаджуд-намаза (последняя треть ночи)!**\n• Начните с 2 легких ракаатов.\n• Читайте Коран вдумчиво и делайте больше дуа — в это время мольбы принимаются."
 }
 
-def get_pinned_keyboard(active_city):
-    city_name = CITIES.get(active_city, CITIES["nazran"])["name"]
-    return {
-        "inline_keyboard": [[
-            {"text": f"📍 Город: {city_name} (нажмите для смены)", "callback_data": "open_location"}
-        ]]
-    }
+def get_pinned_kb(city):
+    name = CITIES.get(city, CITIES["nazran"])["name"]
+    return {"inline_keyboard": [[{"text": f"📍 Город: {name} (нажмите для смены)", "callback_data": "open_loc"}]]}
 
-def get_location_keyboard(active_city):
-    n_label = "✅ Назрань" if active_city == "nazran" else "🕌 Назрань"
-    m_label = "✅ Москва" if active_city == "moscow" else "🏙 Москва"
-    return {
-        "inline_keyboard": [[
-            {"text": n_label, "callback_data": "setcity_nazran"},
-            {"text": m_label, "callback_data": "setcity_moscow"}
-        ]]
-    }
+def get_loc_kb(city):
+    n = "✅ Назрань" if city == "nazran" else "🕌 Назрань"
+    m = "✅ Москва" if city == "moscow" else "🏙 Москва"
+    return {"inline_keyboard": [[{"text": n, "callback_data": "set_nazran"}, {"text": m, "callback_data": "set_moscow"}]]}
 
 def get_city_data(city_key):
     city = CITIES.get(city_key, CITIES["nazran"])
-    headers = {"User-Agent": "Mozilla/5.0"}
-    response = requests.get(city["url"], headers=headers, timeout=15)
-    soup = BeautifulSoup(response.text, "html.parser")
+    soup = BeautifulSoup(requests.get(city["url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=15).text, "html.parser")
     tz = pytz.timezone(city["tz"])
     now = datetime.now(tz)
-    today_day = str(now.day)
-    today_str = now.strftime("%Y-%m-%d")
+    today_day, today_str = str(now.day), now.strftime("%Y-%m-%d")
     times = None
     for row in soup.select("table tr"):
         cols = [c.text.strip() for c in row.find_all("td")]
         if cols and f" {today_day} " in f" {cols[0]} ":
-            times = {
-                "Фаджр": cols[1], "Восход": cols[2], "Зухр": cols[3],
-                "Аср": cols[4], "Магриб": cols[5], "Иша": cols[6]
-            }
+            times = {"Фаджр": cols[1], "Восход": cols[2], "Зухр": cols[3], "Аср": cols[4], "Магриб": cols[5], "Иша": cols[6]}
             break
     if not times:
         return None
-    fajr_today = tz.localize(datetime.strptime(f"{today_str} {times['Фаджр']}", "%Y-%m-%d %H:%M"))
-    maghrib_today = tz.localize(datetime.strptime(f"{today_str} {times['Магриб']}", "%Y-%m-%d %H:%M"))
-    isha_today = tz.localize(datetime.strptime(f"{today_str} {times['Иша']}", "%Y-%m-%d %H:%M"))
-    fajr_next = fajr_today + timedelta(days=1)
-    night_duration = fajr_next - maghrib_today
-    tahajjud_upcoming = fajr_next - (night_duration / 3)
-    tahajjud_today_early = fajr_today - (night_duration / 3)
-    sleep_reminder_dt = isha_today + timedelta(hours=1)
-    schedule_text = (
+    fajr = tz.localize(datetime.strptime(f"{today_str} {times['Фаджр']}", "%Y-%m-%d %H:%M"))
+    maghrib = tz.localize(datetime.strptime(f"{today_str} {times['Магриб']}", "%Y-%m-%d %H:%M"))
+    isha = tz.localize(datetime.strptime(f"{today_str} {times['Иша']}", "%Y-%m-%d %H:%M"))
+    night = (fajr + timedelta(days=1)) - maghrib
+    tahajjud_up = (fajr + timedelta(days=1)) - (night / 3)
+    tahajjud_early = fajr - (night / 3)
+    sched = (
         f"🕌 **Время намазов — {city['name']} ({now.strftime('%d.%m.%Y')}):**\n"
         f"• Фаджр: `{times['Фаджр']}` | Восход: `{times['Восход']}`\n"
         f"• Зухр: `{times['Зухр']}` | Аср: `{times['Аср']}`\n"
         f"• Магриб: `{times['Магриб']}` | Иша: `{times['Иша']}`\n"
-        f"• Тахаджуд (последняя 1/3 ночи): `~{tahajjud_upcoming.strftime('%H:%M')}`"
+        f"• Тахаджуд (1/3 ночи): `~{tahajjud_up.strftime('%H:%M')}`"
     )
-    return {
-        "city_name": city["name"], "tz": tz, "now": now, "today_str": today_str,
-        "times": times, "schedule_text": schedule_text,
-        "fajr_today": fajr_today, "tahajjud_upcoming": tahajjud_upcoming,
-        "tahajjud_today_early": tahajjud_today_early, "sleep_reminder_dt": sleep_reminder_dt
-    }
+    return {"name": city["name"], "tz": tz, "now": now, "today": today_str, "times": times, "sched": sched, "fajr": fajr, "t_up": tahajjud_up, "t_early": tahajjud_early, "sleep": isha + timedelta(hours=1)}
 
-def build_post_text(city_key, event_type):
-    data = get_city_data(city_key)
-    if not data:
+def build_text(city_key, ev_type):
+    d = get_city_data(city_key)
+    if not d:
         return "Ошибка загрузки расписания"
-    times = data["times"]
-    sched = data["schedule_text"]
-    if event_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
-        azkar = AZKARS["morning"] if event_type == "Фаджр" else (AZKARS["evening"] if event_type == "Аср" else AZKARS["after_prayer"])
-        return f"⏰ **Наступило время намаза {event_type} ({times[event_type]}) — {data['city_name']}**\n\n{sched}\n\n{azkar}"
-    elif event_type == "SLEEP":
-        return (
-            f"😴 **Пора готовиться ко сну ({data['city_name']})!**\n"
-            f"Начало последней трети ночи сегодня в **`{data['tahajjud_upcoming'].strftime('%H:%M')}`** (Фаджр в `{times['Фаджр']}`).\n\n"
-            f"{AZKARS['before_sleep']}"
-        )
-    elif event_type == "TAHAJJUD":
-        mins = int((data['fajr_today'] - data['tahajjud_today_early']).total_seconds() // 60)
-        return (
-            f"🌌 **Время Тахаджуд-намаза ({data['tahajjud_today_early'].strftime('%H:%M')}) — {data['city_name']}**\n"
-            f"До намаза Фаджр (`{times['Фаджр']}`) осталось около {mins} минут.\n\n"
-            f"{AZKARS['tahajjud']}"
-        )
-    return sched
+    t, s = d["times"], d["sched"]
+    if ev_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
+        az = AZKARS["morning"] if ev_type == "Фаджр" else (AZKARS["evening"] if ev_type == "Аср" else AZKARS["after_prayer"])
+        return f"⏰ **Наступило время намаза {ev_type} ({t[ev_type]}) — {d['name']}**\n\n{s}\n\n{az}"
+    if ev_type == "SLEEP":
+        return f"😴 **Пора готовиться ко сну ({d['name']})!**\nТахаджуд сегодня в **`{d['t_up'].strftime('%H:%M')}`** (Фаджр в `{t['Фаджр']}`).\n\n{AZKARS['before_sleep']}"
+    if ev_type == "TAHAJJUD":
+        mins = int((d['fajr'] - d['t_early']).total_seconds() // 60)
+        return f"🌌 **Время Тахаджуд-намаза ({d['t_early'].strftime('%H:%M')}) — {d['name']}**\nДо Фаджра (`{t['Фаджр']}`) около {mins} мин.\n\n{AZKARS['tahajjud']}"
+    return s
 
 def load_state():
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE, "r") as f:
-            data = json.load(f)
-            if "active_city" not in data:
-                data["active_city"] = "nazran"
-            return data
+            st = json.load(f)
+            st.setdefault("active_city", "nazran")
+            return st
     return {"last_msg_id": None, "pinned_msg_id": None, "last_event": "", "event_type": "Фаджр", "update_offset": 0, "active_city": "nazran"}
 
-def save_state(state):
+def save_state(st):
     with open(STATE_FILE, "w") as f:
-        json.dump(state, f)
+        json.dump(st, f)
 
-def ensure_pinned_button(state):
-    if state.get("pinned_msg_id"):
+def ensure_pin(st):
+    if st.get("pinned_msg_id"):
         return
-    active_city = state.get("active_city", "nazran")
-    res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
-        "chat_id": CHAT_ID,
-        "text": "⚙️ **Управление расписанием намазов:**\nНажмите на кнопку ниже, чтобы выбрать город.",
-        "parse_mode": "Markdown",
-        "reply_markup": get_pinned_keyboard(active_city)
-    }).json()
-    pin_id = res.get("result", {}).get("message_id")
-    if pin_id:
-        requests.post(f"{TG_API}{TOKEN}/pinChatMessage", json={
-            "chat_id": CHAT_ID,
-            "message_id": pin_id,
-            "disable_notification": True
-        })
-        state["pinned_msg_id"] = pin_id
-        save_state(state)
+    city = st.get("active_city", "nazran")
+    res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": "⚙️ **Управление расписанием:**\nНажмите кнопку ниже, чтобы сменить город.", "parse_mode": "Markdown", "reply_markup": get_pinned_kb(city)}).json()
+    pid = res.get("result", {}).get("message_id")
+    if pid:
+        requests.post(f"{TG_API}{TOKEN}/pinChatMessage", json={"chat_id": CHAT_ID, "message_id": pid, "disable_notification": True})
+        st["pinned_msg_id"] = pid
+        save_state(st)
 
-def handle_commands_and_buttons():
-    state = load_state()
-    ensure_pinned_button(state)
-    offset = state.get("update_offset", 0)
-    res = requests.get(f"{TG_API}{TOKEN}/getUpdates", params={"offset": offset, "timeout": 5}).json()
-    updates = res.get("result", [])
+def handle_buttons():
+    st = load_state()
+    ensure_pin(st)
+    updates = requests.get(f"{TG_API}{TOKEN}/getUpdates", params={"offset": st.get("update_offset", 0), "timeout": 5}).json().get("result", [])
     if not updates:
         return
-    changed = False
     for upd in updates:
-        state["update_offset"] = upd["update_id"] + 1
-        changed = True
+        st["update_offset"] = upd["update_id"] + 1
         msg = upd.get("channel_post") or upd.get("message")
         if msg and msg.get("text", "").startswith("/location"):
-            sender_chat_id = msg.get("chat", {}).get("id")
-            sender_msg_id = msg.get("message_id")
-            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": sender_chat_id, "message_id": sender_msg_id})
-            active_city = state.get("active_city", "nazran")
-            requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
-                "chat_id": sender_chat_id,
-                "text": f"📍 Текущий город: **{CITIES[active_city]['name']}**\nВыберите город:",
-                "parse_mode": "Markdown",
-                "reply_markup": get_location_keyboard(active_city)
-            })
+            cid, mid = msg["chat"]["id"], msg["message_id"]
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": cid, "message_id": mid})
+            city = st.get("active_city", "nazran")
+            requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": cid, "text": f"📍 Текущий город: **{CITIES[city]['name']}**\nВыберите город:", "parse_mode": "Markdown", "reply_markup": get_loc_kb(city)})
         cb = upd.get("callback_query")
         if not cb:
             continue
-        cb_data = cb.get("data")
-        cb_msg = cb.get("message", {})
-        cb_chat_id = cb_msg.get("chat", {}).get("id")
-        cb_msg_id = cb_msg.get("message_id")
-        if cb_data == "open_location":
-            active_city = state.get("active_city", "nazran")
-            requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={
-                "chat_id": cb_chat_id,
-                "message_id": cb_msg_id,
-                "reply_markup": get_location_keyboard(active_city)
-            })
+        cdata, cmsg = cb.get("data"), cb.get("message", {})
+        ccid, cmid = cmsg.get("chat", {}).get("id"), cmsg.get("message_id")
+        if cdata == "open_loc":
+            requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": ccid, "message_id": cmid, "reply_markup": get_loc_kb(st.get("active_city", "nazran"))})
             requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={"callback_query_id": cb["id"]})
-        elif cb_data in ["setcity_nazran", "setcity_moscow"]:
-            new_city = cb_data.replace("setcity_", "")
-            state["active_city"] = new_city
-            if cb_msg_id == state.get("pinned_msg_id"):
-                requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={
-                    "chat_id": cb_chat_id,
-                    "message_id": cb_msg_id,
-                    "reply_markup": get_pinned_keyboard(new_city)
-                })
+        elif cdata in ["set_nazran", "set_moscow"]:
+            ncity = cdata.replace("set_", "")
+            st["active_city"] = ncity
+            if cmid == st.get("pinned_msg_id"):
+                requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": ccid, "message_id": cmid, "reply_markup": get_pinned_kb(ncity)})
             else:
+                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": ccid, "message_id": cmid})
+                if st.get("pinned_msg_id"):
+                    requests.post(f"{TG_API}{TOKEN}/editMessageReplyMarkup", json={"chat_id": CHAT_ID, "message_id": st["pinned_msg_id"], "reply_markup": get_pinned_kb(ncity)})
+            if st.get("last_msg_id"):
+                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_msg_id"]})
+            sent = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": build_text(ncity, st.get("event_type", "Фаджр")), "parse_mode": "Markdown"}).json()
+            if sent.get("result", {}).get("message_id"):
+                st["last_msg_id"] = sent["result"]["message_id"]
+            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": f"Выбран город: {CITIES[ncity]['name']}"})
+    save_state(st)
+
+def check_schedule():
+    st = load_state()
+    ensure_pin(st)
+    city = st.get("active_city", "nazran")
+    d = get_city_data(city)
+    if not d:
+        return
+    now, today, t = d["now"], d["today"], d["times"]
+    events = [(f"{today}_{city}_{p}", p, d["tz"].localize(datetime.strptime(f"{today} {t[p]}", "%Y-%m-%d %H:%M"))) for p in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]]
+    events.append((f"{today}_{city}_SLEEP", "SLEEP", d["sleep"]))
+    events.append((f"{today}_{city}_TAHAJJUD", "TAHAJJUD", d["t_early"]))
+    for key, ev_type, ev_dt in events:
+        if 0 <= (now - ev_dt).total_seconds() / 60 <= 12:
+            if st.get("last_event") != key:
+                if st.get("last_msg_id"):
+                    requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_msg_id"]})
+                res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": build_text(city, ev_type), "parse_mode": "Markdown"}).json()
+                if res.get("result", {}).get("message_id"):
+                    st["last_msg_id"] = res["result"]["message_id"]
+                    st["last_event"] = key
+                    st["event_type"] = ev_type
+                    save_state(st)
+            break
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "buttons":
+        handle_buttons()
+    else:
+        check_schedule()
