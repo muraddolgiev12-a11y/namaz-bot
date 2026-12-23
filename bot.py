@@ -1,21 +1,29 @@
 import os
+import sys
 import json
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 import pytz
 
-CITY_URL = "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064"
 TG_API = "https://api.telegram." + "org/bot"
-TIMEZONE = "Europe/Moscow"
-
 TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 STATE_FILE = "state.json"
 
-# =====================================================================
-# БЛОК АЗКАРОВ И РЕКОМЕНДАЦИЙ — ЗДЕСЬ МОЖНО ДОБАВЛЯТЬ И МЕНЯТЬ ТЕКСТЫ
-# =====================================================================
+CITIES = {
+    "nazran": {
+        "name": "Назрань",
+        "url": "https://sajda." + "com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064",
+        "tz": "Europe/Moscow"
+    },
+    "moscow": {
+        "name": "Москва",
+        "url": "https://sajda." + "com/ru/prayer-times/russia/moscow/524901",
+        "tz": "Europe/Moscow"
+    }
+}
+
 AZKARS = {
     "morning": (
         "🌅 **Утренние азкары:**\n"
@@ -41,76 +49,49 @@ AZKARS = {
         "**Рекомендации перед сном:**\n"
         "• Сделайте омовение (вуду) перед сном.\n"
         "• Прочитайте Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n"
-        "• Поставьте будильник за 15–20 минут до времени Тахаджуда и сделайте искреннее намерение встать."
+        "• Поставьте будильник за 15–20 минут до времени Тахаджуда."
     ),
     "tahajjud": (
         "✨ **Наступило время Тахаджуд-намаза (последняя треть ночи)!**\n\n"
-        "**Рекомендации для этого благословенного времени:**\n"
+        "**Рекомендации для этого времени:**\n"
         "• Совершите омовение и начните с 2 легких ракаатов.\n"
-        "• Читайте Коран вдумчиво и не торопитесь в поясных и земных поклонах.\n"
-        "• Делайте как можно больше дуа — в последнюю треть ночи Всевышний отвечает на мольбы просящих.\n"
-        "• Завершите ночную молитву намазом Витр (если не совершили его после Иша) и просите прощения (истигфар) перед Фаджром."
+        "• Читайте Коран вдумчиво и не торопитесь в поклонах.\n"
+        "• Делайте как можно больше дуа — в последнюю треть ночи Всевышний отвечает на мольбы."
     )
 }
 
-def get_prayer_times():
+def get_location_keyboard(active_city):
+    n_label = "✅ Назрань" if active_city == "nazran" else "🕌 Назрань"
+    m_label = "✅ Москва" if active_city == "moscow" else "🏙 Москва"
+    return {
+        "inline_keyboard": [[
+            {"text": n_label, "callback_data": "setcity_nazran"},
+            {"text": m_label, "callback_data": "setcity_moscow"}
+        ]]
+    }
+
+def get_city_data(city_key):
+    city = CITIES.get(city_key, CITIES["nazran"])
     headers = {"User-Agent": "Mozilla/5.0"}
-    response = requests.get(CITY_URL, headers=headers, timeout=15)
+    response = requests.get(city["url"], headers=headers, timeout=15)
     soup = BeautifulSoup(response.text, "html.parser")
     
-    tz = pytz.timezone(TIMEZONE)
-    today_day = str(datetime.now(tz).day)
-    
-    rows = soup.select("table tr")
-    for row in rows:
-        cols = [c.text.strip() for c in row.find_all("td")]
-        if cols and f" {today_day} " in f" {cols[0]} ":
-            return {
-                "Фаджр": cols[1],
-                "Восход": cols[2],
-                "Зухр": cols[3],
-                "Аср": cols[4],
-                "Магриб": cols[5],
-                "Иша": cols[6]
-            }
-    return None
-
-def load_state():
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE, "r") as f:
-            return json.load(f)
-    return {"last_msg_id": None, "last_event": ""}
-
-def save_state(state):
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f)
-
-def delete_old_message(msg_id):
-    if not msg_id:
-        return
-    url = f"{TG_API}{TOKEN}/deleteMessage"
-    requests.post(url, json={"chat_id": CHAT_ID, "message_id": msg_id})
-
-def send_new_message(text):
-    url = f"{TG_API}{TOKEN}/sendMessage"
-    res = requests.post(url, json={
-        "chat_id": CHAT_ID,
-        "text": text,
-        "parse_mode": "Markdown"
-    }).json()
-    return res.get("result", {}).get("message_id")
-
-def main():
-    tz = pytz.timezone(TIMEZONE)
+    tz = pytz.timezone(city["tz"])
     now = datetime.now(tz)
+    today_day = str(now.day)
     today_str = now.strftime("%Y-%m-%d")
     
-    times = get_prayer_times()
+    times = None
+    for row in soup.select("table tr"):
+        cols = [c.text.strip() for c in row.find_all("td")]
+        if cols and f" {today_day} " in f" {cols[0]} ":
+            times = {
+                "Фаджр": cols[1], "Восход": cols[2], "Зухр": cols[3],
+                "Аср": cols[4], "Магриб": cols[5], "Иша": cols[6]
+            }
+            break
     if not times:
-        print("Не удалось получить расписание с сайта")
-        return
-
-    state = load_state()
+        return None
 
     fajr_today = tz.localize(datetime.strptime(f"{today_str} {times['Фаджр']}", "%Y-%m-%d %H:%M"))
     maghrib_today = tz.localize(datetime.strptime(f"{today_str} {times['Магриб']}", "%Y-%m-%d %H:%M"))
@@ -118,59 +99,139 @@ def main():
     
     fajr_next = fajr_today + timedelta(days=1)
     night_duration = fajr_next - maghrib_today
-    
     tahajjud_upcoming = fajr_next - (night_duration / 3)
     tahajjud_today_early = fajr_today - (night_duration / 3)
     sleep_reminder_dt = isha_today + timedelta(hours=1)
 
     schedule_text = (
-        f"🕌 **Время намазов — Назрань ({now.strftime('%d.%m.%Y')}):**\n"
+        f"🕌 **Время намазов — {city['name']} ({now.strftime('%d.%m.%Y')}):**\n"
         f"• Фаджр: `{times['Фаджр']}` | Восход: `{times['Восход']}`\n"
         f"• Зухр: `{times['Зухр']}` | Аср: `{times['Аср']}`\n"
         f"• Магриб: `{times['Магриб']}` | Иша: `{times['Иша']}`\n"
         f"• Тахаджуд (последняя 1/3 ночи): `~{tahajjud_upcoming.strftime('%H:%M')}`"
     )
+    return {
+        "city_name": city["name"], "tz": tz, "now": now, "today_str": today_str,
+        "times": times, "schedule_text": schedule_text,
+        "fajr_today": fajr_today, "tahajjud_upcoming": tahajjud_upcoming,
+        "tahajjud_today_early": tahajjud_today_early, "sleep_reminder_dt": sleep_reminder_dt
+    }
+
+def build_post_text(city_key, event_type):
+    data = get_city_data(city_key)
+    if not data:
+        return "Ошибка загрузки расписания"
+    times = data["times"]
+    sched = data["schedule_text"]
+    
+    if event_type in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
+        azkar = AZKARS["morning"] if event_type == "Фаджр" else (AZKARS["evening"] if event_type == "Аср" else AZKARS["after_prayer"])
+        return f"⏰ **Наступило время намаза {event_type} ({times[event_type]}) — {data['city_name']}**\n\n{sched}\n\n{azkar}"
+    elif event_type == "SLEEP":
+        return (
+            f"😴 **Пора готовиться ко сну ({data['city_name']})!**\n"
+            f"Начало последней трети ночи сегодня в **`{data['tahajjud_upcoming'].strftime('%H:%M')}`** (Фаджр в `{times['Фаджр']}`).\n\n"
+            f"{AZKARS['before_sleep']}"
+        )
+    elif event_type == "TAHAJJUD":
+        mins = int((data['fajr_today'] - data['tahajjud_today_early']).total_seconds() // 60)
+        return (
+            f"🌌 **Время Тахаджуд-намаза ({data['tahajjud_today_early'].strftime('%H:%M')}) — {data['city_name']}**\n"
+            f"До намаза Фаджр (`{times['Фаджр']}`) осталось около {mins} минут.\n\n"
+            f"{AZKARS['tahajjud']}"
+        )
+    return sched
+
+def load_state():
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE, "r") as f:
+            data = json.load(f)
+            if "active_city" not in data:
+                data["active_city"] = "nazran"
+            return data
+    return {"last_msg_id": None, "last_event": "", "event_type": "Фаджр", "update_offset": 0, "active_city": "nazran"}
+
+def save_state(state):
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f)
+
+def handle_commands_and_buttons():
+    state = load_state()
+    offset = state.get("update_offset", 0)
+    res = requests.get(f"{TG_API}{TOKEN}/getUpdates", params={"offset": offset, "timeout": 5}).json()
+    updates = res.get("result", [])
+    if not updates:
+        return
+
+    changed = False
+    for upd in updates:
+        state["update_offset"] = upd["update_id"] + 1
+        changed = True
+
+        # 1. Проверяем команду /location (в канале, группе или личке)
+        msg = upd.get("channel_post") or upd.get("message")
+        if msg and msg.get("text", "").startswith("/location"):
+            sender_chat_id = msg.get("chat", {}).get("id")
+            sender_msg_id = msg.get("message_id")
+            
+            # Удаляем саму команду /location из чата, чтобы не засорять
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": sender_chat_id, "message_id": sender_msg_id})
+            
+            active_city = state.get("active_city", "nazran")
+            requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
+                "chat_id": sender_chat_id,
+                "text": f"📍 Текущий город: **{CITIES[active_city]['name']}**\nВыберите город для расписания намазов:",
+                "parse_mode": "Markdown",
+                "reply_markup": get_location_keyboard(active_city)
+            })
+
+        # 2. Проверяем нажатие кнопки выбора города
+        cb = upd.get("callback_query")
+        if cb and cb.get("data") in ["setcity_nazran", "setcity_moscow"]:
+            new_city = cb["data"].replace("setcity_", "")
+            state["active_city"] = new_city
+            
+            cb_msg = cb.get("message", {})
+            cb_chat_id = cb_msg.get("chat", {}).get("id")
+            cb_msg_id = cb_msg.get("message_id")
+            
+            # Удаляем меню выбора города
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": cb_chat_id, "message_id": cb_msg_id})
+            
+            # Обновляем главный пост в канале под новый город (удаляем старый и шлем актуальный)
+            if state.get("last_msg_id"):
+                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": state["last_msg_id"]})
+            
+            post_text = build_post_text(new_city, state.get("event_type", "Фаджр"))
+            sent = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
+                "chat_id": CHAT_ID,
+                "text": post_text,
+                "parse_mode": "Markdown"
+            }).json()
+            
+            new_main_id = sent.get("result", {}).get("message_id")
+            if new_main_id:
+                state["last_msg_id"] = new_main_id
+
+            requests.post(f"{TG_API}{TOKEN}/answerCallbackQuery", json={
+                "callback_query_id": cb["id"],
+                "text": f"Город переключен на: {CITIES[new_city]['name']}"
+            })
+
+    if changed:
+        save_state(state)
+
+def check_schedule():
+    state = load_state()
+    active_city = state.get("active_city", "nazran")
+    data = get_city_data(active_city)
+    if not data:
+        return
+
+    now = data["now"]
+    today_str = data["today_str"]
+    times = data["times"]
 
     events = []
     for prayer in ["Фаджр", "Зухр", "Аср", "Магриб", "Иша"]:
-        p_dt = tz.localize(datetime.strptime(f"{today_str} {times[prayer]}", "%Y-%m-%d %H:%M"))
-        if prayer == "Фаджр":
-            azkar = AZKARS["morning"]
-        elif prayer == "Аср":
-            azkar = AZKARS["evening"]
-        else:
-            azkar = AZKARS["after_prayer"]
-        text = f"⏰ **Наступило время намаза {prayer} ({times[prayer]})**\n\n{schedule_text}\n\n{azkar}"
-        events.append((f"{today_str}_{prayer}", p_dt, text))
-
-    sleep_text = (
-        f"😴 **Пора готовиться ко сну!**\n"
-        f"Начало последней трети ночи сегодня в **`{tahajjud_upcoming.strftime('%H:%M')}`** (Фаджр в `{times['Фаджр']}`).\n\n"
-        f"{AZKARS['before_sleep']}"
-    )
-    events.append((f"{today_str}_SLEEP", sleep_reminder_dt, sleep_text))
-
-    tahajjud_text = (
-        f"🌌 **Время Тахаджуд-намаза ({tahajjud_today_early.strftime('%H:%M')})**\n"
-        f"До намаза Фаджр (`{times['Фаджр']}`) осталось около {int((fajr_today - tahajjud_today_early).total_seconds() // 60)} минут.\n\n"
-        f"{AZKARS['tahajjud']}"
-    )
-    events.append((f"{today_str}_TAHAJJUD", tahajjud_today_early, tahajjud_text))
-
-    # Событие в 22:56 (по Москве / Назрани) — отправка "1"
-    test_dt = tz.localize(datetime.strptime(f"{today_str} 22:56", "%Y-%m-%d %H:%M"))
-    events.append((f"{today_str}_TEST_2256", test_dt, "1"))
-
-    for event_key, event_dt, post_text in events:
-        diff_minutes = (now - event_dt).total_seconds() / 60
-        if 0 <= diff_minutes <= 12:
-            if state.get("last_event") != event_key:
-                delete_old_message(state.get("last_msg_id"))
-                new_msg_id = send_new_message(post_text)
-                if new_msg_id:
-                    save_state({"last_msg_id": new_msg_id, "last_event": event_key})
-                    print(f"Опубликовано: {event_key}")
-            break
-
-if __name__ == "__main__":
-    main()
+        p_dt = data["tz"].localize(datetime.strptime(f"{today_str} {times[prayer]}", "%Y-%m-%d %H:%M"))
