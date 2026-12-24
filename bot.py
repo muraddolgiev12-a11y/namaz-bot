@@ -1,4 +1,4 @@
-import os, json, random, time, requests
+import os, json, random, requests
 from datetime import datetime, timedelta
 import pytz
 
@@ -76,11 +76,11 @@ def delete_prev_prayer(st):
             requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
             st[k] = None
 
-def send_prayer_pair(city_key, ev_type, wait_sec=60):
+def send_name_msg():
     m1 = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": "Милана"}).json()
-    id1 = m1.get("result", {}).get("message_id")
-    if wait_sec > 0:
-        time.sleep(wait_sec)
+    return m1.get("result", {}).get("message_id")
+
+def send_main_msg(city_key, ev_type, id1):
     cb_data = f"done_pair_{id1}" if id1 else "delete_me"
     m2 = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
         "chat_id": CHAT_ID,
@@ -88,7 +88,7 @@ def send_prayer_pair(city_key, ev_type, wait_sec=60):
         "parse_mode": "Markdown",
         "reply_markup": {"inline_keyboard": [[{"text": "✅ Сделано", "callback_data": cb_data}]]}
     }).json()
-    return id1, m2.get("result", {}).get("message_id")
+    return m2.get("result", {}).get("message_id")
 
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -96,7 +96,7 @@ def load_state():
             st = json.load(f)
             st.setdefault("active_city", "nazran")
             return st
-    return {"last_msg_id": None, "last_name_id": None, "last_zikr_id": None, "last_zikr_slot": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": "", "friday_msg_id": None, "friday_date": ""}
+    return {"last_msg_id": None, "last_name_id": None, "last_name_event": "", "last_zikr_id": None, "last_zikr_slot": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": "", "friday_msg_id": None, "friday_date": ""}
 
 def save_state(st):
     with open(STATE_FILE, "w") as f:
@@ -107,7 +107,8 @@ def main():
     if NEW_CITY in CITIES:
         st["active_city"] = NEW_CITY
         delete_prev_prayer(st)
-        id1, id2 = send_prayer_pair(NEW_CITY, st.get("event_type", "Фаджр"), wait_sec=0)
+        id1 = send_name_msg()
+        id2 = send_main_msg(NEW_CITY, st.get("event_type", "Фаджр"), id1)
         st["last_name_id"] = id1
         st["last_msg_id"] = id2
         save_state(st)
@@ -131,19 +132,27 @@ def main():
 
     for key, ev_type, ev_dt in events:
         diff_min = (now - ev_dt).total_seconds() / 60
-        if -1.5 <= diff_min <= 25:
-            if st.get("last_event") != key:
+        # 1. За 1 минуту до намаза (-1.5 .. -0.1 мин): удаляем старый намаз и пишем "Милана" ровно 1 раз
+        if -1.5 <= diff_min < 0:
+            if st.get("last_name_event") != key:
                 delete_prev_prayer(st)
-                wait = max(0, min(60, int((ev_dt - now).total_seconds())))
-                id1, id2 = send_prayer_pair(city, ev_type, wait_sec=wait)
-                st["last_name_id"] = id1
-                st["last_msg_id"] = id2
+                st["last_name_id"] = send_name_msg()
+                st["last_name_event"] = key
+                state_changed = True
+            break
+        # 2. В минуту намаза (0 .. 25 мин): если "Милана" еще не была отправлена, пишем её сейчас, и отправляем пост намаза
+        if 0 <= diff_min <= 25:
+            if st.get("last_event") != key:
+                if st.get("last_name_event") != key:
+                    delete_prev_prayer(st)
+                    st["last_name_id"] = send_name_msg()
+                    st["last_name_event"] = key
+                st["last_msg_id"] = send_main_msg(city, ev_type, st.get("last_name_id"))
                 st["last_event"] = key
                 st["event_type"] = ev_type
                 state_changed = True
             break
 
-    # Зикры каждые 2 часа (от Фаджра до Магриба) с удалением старого поста
     slot_2h = f"{today}_{now.hour // 2}"
     if d["fajr"] <= now < d["maghrib"]:
         if st.get("last_zikr_slot") != slot_2h:
