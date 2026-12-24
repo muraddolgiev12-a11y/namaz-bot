@@ -15,17 +15,18 @@ CITIES = {
 }
 
 DAILY_ZIKRS = [
-    ("Субханаллахи ва бихамдихи, Субханаллахиль-'Азым", "Слава Аллаху и хвала Ему, Слава Аллаху Великому"),
-    ("Астагфируллаха ва атубу иляйхи", "Прошу прощения у Аллаха и каюсь перед Ним"),
-    ("Аллахумма салли ва саллим 'аля набиййина Мухаммад", "О Аллах, благослови и приветствуй нашего Пророка Мухаммада ﷺ"),
-    ("Ля хауля ва ля куввата илля биллях", "Нет мощи и силы ни у кого, кроме Аллаха")
+    ("Субханаллахи ва бихамдихи, Субханаллахиль-'Азым", "Слава Аллаху и хвала Ему, Слава Аллаху Великому", 3),
+    ("Астагфируллаха ва атубу иляйхи", "Прошу прощения у Аллаха и каюсь перед Ним", 3),
+    ("Аллахумма салли ва саллим 'аля набиййина Мухаммад", "О Аллах, благослови и приветствуй нашего Пророка Мухаммада ﷺ", 3),
+    ("Ля хауля ва ля куввата илля биллях", "Нет мощи и силы ни у кого, кроме Аллаха", 3),
+    ("Субханаллах • Альхамдулиллях • Аллаху Акбар", "Слава Аллаху • Хвала Аллаху • Аллах Велик", 3)
 ]
 
 AZKARS = {
-    "morning": "🌅 **Не забудь про утренние азкары и зикр:**\n1. «Асбахна ва асбахаль-мульку лилляхи...»\n2. «Аллахумма бика асбахна ва бика амсайна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
-    "evening": "🌇 **Не забудь про вечерние азкары и зикр:**\n1. «Амсайна ва амсаль-мульку лилляхи...»\n2. «Аллахумма бика амсайна ва бика асбахна...»\n3. Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
-    "after_prayer": "📿 **Не забудь про зикр после намаза:**\n• «Астагфируллах» (3 раза) • Субханаллах (33), Альхамдулиллях (33), Аллаху Акбар (34) + Аят аль-Курси.",
-    "before_sleep": "🌙 **Оптимальное время лечь спать (чтобы не проспать Тахаджуд):**\n• Сделай вуду перед сном, прочитай Аят аль-Курси и последние 2 аята суры Аль-Бакара.\n• Поставь будильник за 15 минут до времени Тахаджуда.",
+    "morning": "🌅 **Утренние азкары и зикр:**\n• «Асбахна ва асбахаль-мульку лилляхи...» (1 раз)\n• «Аллахумма бика асбахна ва бика амсайна...» (1 раз)\n• Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "evening": "🌇 **Вечерние азкары и зикр:**\n• «Амсайна ва амсаль-мульку лилляхи...» (1 раз)\n• «Аллахумма бика амсайна ва бика асбахна...» (1 раз)\n• Суры Аль-Ихляс, Аль-Фаляк, Ан-Нас (по 3 раза).",
+    "after_prayer": "📿 **Зикр после намаза:**\n• «Астагфируллах» (3 раза)\n• «Субханаллах» (33 раза), «Альхамдулиллях» (33 раза), «Аллаху Акбар» (34 раза)\n• Аят аль-Курси (1 раз).",
+    "before_sleep": "🌙 **Оптимальное время лечь спать (чтобы не проспать Тахаджуд):**\n• Сделай вуду перед сном, прочитай Аят аль-Курси (1 раз) и последние 2 аята суры Аль-Бакара (1 раз).\n• Поставь будильник за 15 минут до времени Тахаджуда.",
     "tahajjud": "✨ **Пора вставать на Тахаджуд-намаз (последняя треть ночи)!**\n• Соверши омовение, начни с 2 лёгких ракаатов и попроси у Аллаха всё, что желает твоё сердце."
 }
 
@@ -69,6 +70,12 @@ def build_text(city_key, ev_type):
         return f"🌌 **Пора делать намаз: Тахаджуд ({d['t_early'].strftime('%H:%M')}) — {d['name']}**\nДо Фаджра (`{t['Фаджр']}`) осталось {mins} мин.\n\n{AZKARS['tahajjud']}"
     return s
 
+def delete_prev_prayer(st):
+    for k in ["last_msg_id", "last_name_id"]:
+        if st.get(k):
+            requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
+            st[k] = None
+
 def send_prayer_pair(city_key, ev_type, wait_sec=60):
     m1 = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": "Милана"}).json()
     id1 = m1.get("result", {}).get("message_id")
@@ -89,7 +96,7 @@ def load_state():
             st = json.load(f)
             st.setdefault("active_city", "nazran")
             return st
-    return {"last_msg_id": None, "last_name_id": None, "last_zikr_id": None, "last_zikr_hour": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": "", "friday_msg_id": None, "friday_date": ""}
+    return {"last_msg_id": None, "last_name_id": None, "last_zikr_id": None, "last_zikr_slot": "", "last_event": "", "event_type": "Фаджр", "active_city": "nazran", "quest_sent": 0, "quest_date": "", "friday_msg_id": None, "friday_date": ""}
 
 def save_state(st):
     with open(STATE_FILE, "w") as f:
@@ -99,9 +106,7 @@ def main():
     st = load_state()
     if NEW_CITY in CITIES:
         st["active_city"] = NEW_CITY
-        for k in ["last_msg_id", "last_name_id"]:
-            if st.get(k):
-                requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
+        delete_prev_prayer(st)
         id1, id2 = send_prayer_pair(NEW_CITY, st.get("event_type", "Фаджр"), wait_sec=0)
         st["last_name_id"] = id1
         st["last_msg_id"] = id2
@@ -128,9 +133,7 @@ def main():
         diff_min = (now - ev_dt).total_seconds() / 60
         if -1.5 <= diff_min <= 25:
             if st.get("last_event") != key:
-                for k in ["last_msg_id", "last_name_id"]:
-                    if st.get(k):
-                        requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st[k]})
+                delete_prev_prayer(st)
                 wait = max(0, min(60, int((ev_dt - now).total_seconds())))
                 id1, id2 = send_prayer_pair(city, ev_type, wait_sec=wait)
                 st["last_name_id"] = id1
@@ -140,25 +143,34 @@ def main():
                 state_changed = True
             break
 
-    hour_key = now.strftime("%Y-%m-%d_%H")
+    # Зикры каждые 2 часа (от Фаджра до Магриба) с удалением старого поста
+    slot_2h = f"{today}_{now.hour // 2}"
     if d["fajr"] <= now < d["maghrib"]:
-        if st.get("last_zikr_hour") != hour_key:
+        if st.get("last_zikr_slot") != slot_2h:
             if st.get("last_zikr_id"):
                 requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_zikr_id"]})
             st["quest_sent"] = st.get("quest_sent", 0) + 1
-            zikr_ar, zikr_ru = random.choice(DAILY_ZIKRS)
-            zikr_text = f"🌸 **Милана, дневное задание №{st['quest_sent']} ({now.strftime('%H:00')}):**\n\n«**{zikr_ar}**»\n_{zikr_ru}_\n\n🔁 **Задание:** прочитать **3 раза**."
-            z_res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": zikr_text, "parse_mode": "Markdown", "reply_markup": {"inline_keyboard": [[{"text": "✅ Прочитано (3 раза)", "callback_data": "quest_done"}], [{"text": "🩷 Открыть Счётчик", "url": "https://t." + "me/mllnxx88_bot/tasbih"}]]}}).json()
+            zikr_ar, zikr_ru, zikr_cnt = random.choice(DAILY_ZIKRS)
+            zikr_text = f"📿 **Зикр ({zikr_cnt} раза):**\n\n«**{zikr_ar}**»\n_{zikr_ru}_"
+            z_res = requests.post(f"{TG_API}{TOKEN}/sendMessage", json={
+                "chat_id": CHAT_ID,
+                "text": zikr_text,
+                "parse_mode": "Markdown",
+                "reply_markup": {"inline_keyboard": [
+                    [{"text": f"✅ Прочитано ({zikr_cnt} раза)", "callback_data": "quest_done"}],
+                    [{"text": "🩷 Открыть Счётчик", "url": "https://t." + "me/mllnxx88_bot/tasbih"}]
+                ]}
+            }).json()
             if z_res.get("result", {}).get("message_id"):
                 st["last_zikr_id"] = z_res["result"]["message_id"]
-                st["last_zikr_hour"] = hour_key
+                st["last_zikr_slot"] = slot_2h
                 state_changed = True
     elif now >= d["maghrib"] and st.get("last_summary_date") != today:
         if st.get("last_zikr_id"):
             requests.post(f"{TG_API}{TOKEN}/deleteMessage", json={"chat_id": CHAT_ID, "message_id": st["last_zikr_id"]})
             st["last_zikr_id"] = None
         total = st.get("quest_sent", 0)
-        summary_text = f"🌙 **Итог дня поминания Аллаха ({now.strftime('%d.%m.%Y')}):**\n\nСегодня было отправлено заданий: **{total}**.\n✨ **Ма ша Аллах, ты большая молодец, Милана!** Пусть Всевышний Аллах примет каждое твоё поминание, наполнит твоё сердце светом имана, спокойствием и баракатом, укрепит тебя на прямом пути и дарует счастье в обоих мирах! Амин 🤲🌸"
+        summary_text = f"🌙 **Итог дня поминания Аллаха ({now.strftime('%d.%m.%Y')}):**\n\nСегодня было отправлено зикров: **{total}**.\n✨ **Ма ша Аллах, ты большая молодец, Милана!** Пусть Всевышний Аллах примет каждое твоё поминание, наполнит твоё сердце светом имана, спокойствием и баракатом, укрепит тебя на прямом пути и дарует счастье в обоих мирах! Амин 🤲🌸"
         requests.post(f"{TG_API}{TOKEN}/sendMessage", json={"chat_id": CHAT_ID, "text": summary_text, "parse_mode": "Markdown", "reply_markup": {"inline_keyboard": [[{"text": "🤲 Амин (закрыть)", "callback_data": "delete_me"}]]}})
         st["last_summary_date"] = today
         state_changed = True
